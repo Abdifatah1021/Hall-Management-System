@@ -1,0 +1,74 @@
+{% extends "base.html" %}
+{# Use the shared layout. #}
+
+{% block title %}Book {{ hall.name }}{% endblock %}
+
+{% block content %}
+<a href="{{ url_for('hall_detail', hall_id=hall.id) }}">&larr; Back to {{ hall.name }}</a>
+<p class="label">{{ hall.code }} · {{ hall.min_guests }}–{{ hall.capacity }} guests</p>
+<h1>Book {{ hall.name }}</h1>
+
+{% if errors %}
+{# Only shows this box when the errors list is NOT empty. An empty list counts as "false". #}
+<div class="errors">
+    <p><strong>Please fix the following:</strong></p>
+    <ul>
+        {% for error in errors %}
+        <li>{{ error }}</li>
+        {# One bullet per problem found. #}
+        {% endfor %}
+    </ul>
+</div>
+{% endif %}
+
+<form method="post" class="form-card">
+    {# method="post" = send the data with POST, back to this same page's address. #}
+
+    <label for="name">Full name</label>
+    {# for="name" links this label to the input with id="name": clicking the label focuses the box. #}
+    <input id="name" name="name" value="{{ form.get('name', '') }}">
+    {# name="name" is the KEY Flask uses to read this value: request.form["name"].
+       value="..." refills what the user typed if the form comes back with errors.
+       form.get('name', '') = the typed value, or empty text if there isn't one. #}
+
+    <label for="phone">Phone number</label>
+    <input id="phone" name="phone" value="{{ form.get('phone', '') }}">
+
+    <label for="event_type">Event type</label>
+    <select id="event_type" name="event_type">
+        {# A dropdown. The selected option's text is sent as request.form["event_type"]. #}
+        {% for t in ["Wedding", "Graduation", "Conference", "Religious event", "Party", "Meeting", "Other"] %}
+        <option {% if form.get('event_type') == t %}selected{% endif %}>{{ t }}</option>
+        {# "selected" keeps the user's choice if the form comes back with errors. #}
+        {% endfor %}
+    </select>
+
+    <label for="event_date">Event date</label>
+    <input id="event_date" name="event_date" type="date" value="{{ form.get('event_date', '') }}">
+    {# type="date" shows a calendar picker. The browser sends the date as text like "2027-02-20". #}
+
+    <label for="start_time">Start time</label>
+    <input id="start_time" name="start_time" type="time" value="{{ form.get('start_time', '') }}">
+    {# type="time" shows a time picker. Sent as "19:00" (24-hour clock). #}
+
+    <label for="end_time">End time</label>
+    <input id="end_time" name="end_time" type="time" value="{{ form.get('end_time', '') }}">
+
+    <label for="guests">Number of guests</label>
+    <input id="guests" name="guests" type="number" value="{{ form.get('guests', '') }}">
+    <p class="hint">Between {{ hall.min_guests }} and {{ hall.capacity }}.</p>
+
+    <p class="label">Meal option</p>
+    {% for option, price in hall.prices.items() %}
+    {# One radio button per meal option, built from this hall's prices dictionary. #}
+    <label class="radio">
+        <input type="radio" name="meal" value="{{ option }}" {% if form.get('meal') == option %}checked{% endif %}>
+        {# All radios share name="meal", so only one can be chosen. The chosen one's value is sent. #}
+        {{ option }}: RM {{ price }} per seat
+    </label>
+    {% endfor %}
+
+    <button class="btn" type="submit">Continue</button>
+    {# type="submit" sends the form. #}
+</form>
+{% endblock %}

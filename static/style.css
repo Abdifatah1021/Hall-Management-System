@@ -109,3 +109,53 @@ main {
 .btn:hover {
     background: var(--blue);
 }
+
+/* ---------- Forms ---------- */
+form-card {
+    background: var(--white);
+    border: 1px solid var(--border);
+    border-top: 3px solid var(--gold);           /* gold top edge, like the design */
+    border-radius: 20px;
+    padding: 28px;
+    max-width: 560px;
+    display: flex;
+    flex-direction: column;                      /* stack the fields from top to bottom */
+    gap: 8px;
+}
+
+.form-card label {
+    font-weight: 600;
+    font-size: 14px;
+    margin-top: 8px;
+}
+
+.form-card input,
+.form-card select {
+    padding: 12px;
+    border: 1px solid #CFC6B2;
+    border-radius: 10px;
+    font-family: inherit;                        /* use Jost, not the browser's default font */
+    font-size: 15px;
+}
+
+.form-card .radio {
+    font-weight: 400;                            /* radio labels in normal weight */
+    display: flex;
+    gap: 8px;
+    align-items: center;
+}
+
+.hint {
+    font-size: 13px;
+    color: var(--muted);
+    margin: 0;
+}
+
+.errors {
+    background: #FEF2F2;                         /* light red box */
+    border: 1px solid #FECACA;
+    color: #991B1B;                              /* dark red text, easy to read */
+    border-radius: 12px;
+    padding: 12px 18px;
+    max-width: 560px;
+}

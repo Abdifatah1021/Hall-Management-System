@@ -35,6 +35,7 @@
     {% endfor %}
 </ul>
 <p>Price = price per seat × number of guests. No extra fees.</p>
-
+<a class="btn" href="{{ url_for('book_hall', hall_id=hall.id) }}">Book this hall</a>
+{# Links to /halls/1/book (or 2, 3...). book_hall is the function name in app.py. #}
 <a class="btn" href="{{ url_for('halls') }}">Back to halls</a>
 {% endblock %}
