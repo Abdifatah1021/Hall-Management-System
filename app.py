@@ -59,7 +59,7 @@ def book_hall(hall_id):
      hall = next((h for h in HALLS if h["id"] == hall_id), None)
      if hall is None:
          abort(404)
-     return render_template("book.html", hall=hall, errors=[], form=[])
+     return render_template("book.html", hall=hall, errors=[], form={})
 
 
 @app.errorhandler(404)
