@@ -9,7 +9,7 @@ HALLS =  [
         "code": "HL001",
         "name": "Grand Hall",
         "capacity": 400,
-        "min-guests": 150,
+        "min_guests": 150,
         "category": "large hall",
         "facilities": ["stage", "sound system", "air conditioning", "projector"],
         "prices": {"full meal": 45, "snack": 25, "drinks": 10}
@@ -20,7 +20,7 @@ HALLS =  [
                 "code": "HL002",
                 "name": "graduation Hall",
                 "capacity": 600,
-                "min-guests": 300,
+                "min_guests": 300,
                 "category": "large hall",
                 "facilities": ["stage", "sound system", "air conditioning", "projector"],
                 "prices": {"full meal": 40, "snack": 20, "drinks": 10}
@@ -30,7 +30,7 @@ HALLS =  [
                 "code": "HL003",
                 "name": "Conference Hall",
                 "capacity": 250,
-                "min-guests": 150,
+                "min_guests": 150,
                 "category": "large hall",
                 "facilities": ["stage", "sound system", "air conditioning", "projector"],
                 "prices": {"full meal": 35, "snack": 18, "drinks": 8}
@@ -87,8 +87,43 @@ def book_hall(hall_id):
 
         if errors:
             return render_template("book.html", hall=hall, errors=errors, form=form)
-        return "Booking is valid!"
+        
+        price_per_seat = hall["prices"][meal]
+        total = price_per_seat * guests
+        deposit = round(total * DEPOSIT_RATE, 2)
+        balance = round(total - deposit, 2)
+
+        reference = f"HB-2026-{len(BOOKINGS) + 1:05d}"
+
+        booking = {
+            "reference": reference,
+            "hall_id": hall["id"],
+            "hall_name": hall["name"],
+            "name": form["name"].strip(),
+            "phone": form["phone"].strip(),
+            "event_type": form["event_type"],
+            "event_date": form["event_date"],
+            "start_time": form["start_time"],
+            "end_time": form["end_time"],
+            "guests": guests,
+            "meal": meal,
+            "price_per_seat": price_per_seat,
+            "total": total,
+            "deposit": deposit,
+            "balance": balance,
+            "status": "Pending",
+        }
+        BOOKINGS.append(booking)
+
+        return redirect(url_for("booking_summary", reference=reference))
      return render_template("book.html", hall=hall, errors=[], form={})
+
+@app.route("/booking/<reference>")
+def booking_summary(reference):
+    booking = next((b for b in BOOKINGS if b["reference"] == reference), None)
+    if booking is None:
+        abort(404)
+    return render_template("booking_summary.html", booking=booking)
 
 @app.errorhandler(404)
 def page_not_found(error):

@@ -1,0 +1,26 @@
+{% extends "base.html" %}
+
+{% block title %}Booking {{ booking.reference }}{% endblock %}
+
+{% block content %}
+<p class="label">Booking {{ booking.reference }} · {{ booking.status }}</p>
+<h1>Booking submitted</h1>
+<p>Your slot is held. Pay the deposit within 12 hours to keep it.</p>
+
+<div class="form-card">
+    <h2>{{ booking.hall_name }}</h2>
+    <p>{{ booking.event_type }} · {{ booking.event_date }} · {{ booking.start_time }} – {{ booking.end_time }}</p>
+    <p>{{ booking.guests }} guests · {{ booking.meal }}</p>
+    <p>{{ booking.name }} · {{ booking.phone }}</p>
+
+    <hr>
+    {# A thin dividing line. #}
+    <p>{{ booking.guests }} seats × RM {{ booking.price_per_seat }}</p>
+    <p><strong>Total: RM {{ "{:,.2f}".format(booking.total) }}</strong></p>
+    {# "{:,.2f}".format(...) formats money: commas for thousands, 2 decimals, e.g. 13,500.00 #}
+    <p>Deposit (35%) due within 12 hours: <strong>RM {{ "{:,.2f}".format(booking.deposit) }}</strong></p>
+    <p>Balance due 24 hours before the event: RM {{ "{:,.2f}".format(booking.balance) }}</p>
+</div>
+
+<a class="btn" href="{{ url_for('halls') }}">Back to halls</a>
+{% endblock %}
