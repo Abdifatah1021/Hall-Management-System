@@ -35,19 +35,21 @@ HALLS = [
     },
 ]
 
-@app.route("/halls/<int:hall_id>")
+@app.route("/")
 def home():
-    return render_template('home.html')
+    return render_template("home.html")
 
+@app.route("/halls")
+def halls():
+    return render_template("halls.html", halls=HALLS)
+
+@app.route("/halls/<int:hall_id>")
 def hall_detail(hall_id):
     hall = next((h for h in HALLS if h["id"] == hall_id), None)
     if hall is None:
         abort(404)
-        return render_template("hall_detail.html", hall=hall)
+    return render_template("hall_detail.html", hall=hall)
 
-@app.route('/halls')
-def halls():
-    return render_template('halls.html', halls=HALLS)
 @app.errorhandler(404)
 def page_not_found(error):
     return render_template("404.html"), 404

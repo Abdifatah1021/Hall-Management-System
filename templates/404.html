@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+{# Use the shared layout, so the error page still has the navbar and design. #}
+
+{% block title %}Page not found{% endblock %}
+{# The browser tab shows "Page not found". #}
+
+{% block content %}
+<p class="label">Error 404</p>
+{# Small gold capital label above the heading. #}
+<h1>Page not found</h1>
+<p>The page you're looking for doesn't exist or has moved.</p>
+<a class="btn" href="{{ url_for('halls') }}">Back to halls</a>
+{# A button back to a page that definitely exists. #}
+{% endblock %}
