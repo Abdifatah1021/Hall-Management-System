@@ -59,8 +59,36 @@ def book_hall(hall_id):
      hall = next((h for h in HALLS if h["id"] == hall_id), None)
      if hall is None:
          abort(404)
-     return render_template("book.html", hall=hall, errors=[], form={})
+     if request.method == "POST":
+        form = request.form
+        errors = []
+        for field, label in [("name", "Full name"), ("phone", "Phone number"),
+                             ("event_date", "Event date"), ("start_time", "Start time"),
+                             ("end_time", "End time"), ("guests", "Number of guests"),
+                             ("meal", "Meal option")]:
+            if not form.get(field, "").strip():
+                errors.append(f"{label} is required.")
 
+        guests = 0
+        if form.get("guests", "").strip():
+            if not form["guests"].isdigit():
+                errors.append("Number of guests must be a whole number.")
+            else:
+                guests = int(form["guests"])    
+                if guests < hall["min_guests"] or guests > hall["capacity"]:
+                    errors.append(f"{hall['name']} takes {hall['min_guests']} to {hall['capacity']} guests.")
+
+        meal = form.get("meal", "")
+        if meal and meal not in hall["prices"]:
+            errors.append("Please choose a valid meal option.")
+
+        if form.get("start_time") and form.get("end_time") and form["end_time"] <= form["start_time"]:
+            errors.append("End time must be after the start time.")
+
+        if errors:
+            return render_template("book.html", hall=hall, errors=errors, form=form)
+        return "Booking is valid!"
+     return render_template("book.html", hall=hall, errors=[], form={})
 
 @app.errorhandler(404)
 def page_not_found(error):
