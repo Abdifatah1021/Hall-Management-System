@@ -1,3 +1,5 @@
 venv/
 __pycache__/
 .env
+instance/
+# The folder holding the database file. It contains real data (customers, bookings), so it stays on your laptop.
