@@ -122,6 +122,18 @@ def hall_detail(hall_id):
     hall = db.get_or_404(Hall, hall_id)
     return render_template("hall_detail.html", hall=hall)
 
+def add_months(d, months):
+    # Returns the date "months" later, e.g. 30 Nov 2026 + 7 months = 30 Jun 2027.
+    month_index = d.month - 1 + months
+    # Months counted from 0 (Jan = 0) so the maths works across years.
+    year = d.year + month_index // 12
+    # // is whole-number division: every 12 months adds a year.
+    month = month_index % 12 + 1
+    # % is the remainder: the month within that year, back to 1–12.
+    day = min(d.day, calendar.monthrange(year, month)[1])
+    # monthrange(...)[1] = the number of days in that month. min() stops "31 June" from happening.
+    return date(year, month, day)
+
 @app.route("/halls/<int:hall_id>/book", methods=["GET", "POST"])
 def book_hall(hall_id):
     hall = db.get_or_404(Hall, hall_id)
@@ -160,6 +172,38 @@ def book_hall(hall_id):
             except ValueError:
                 errors.append("Please enter a valid date and times.")
 
+        #NEW: booking rules, checked only if the date and times were valid ---
+        if start_at and end_at:
+
+            # Rule BR-03: an event lasts at least 2 hours.
+            if end_at - start_at < timedelta(hours=2):
+                # Subtracting two datetimes gives a timedelta (a length of time), which we can compare.
+                errors.append("Events must last at least 2 hours.")
+
+            # Rule BR-04: book at least 10 days and at most 7 months before the event.
+            today = date.today()
+            if start_at.date() < today + timedelta(days=10):
+                errors.append("Bookings must be made at least 10 days before the event.")
+            if start_at.date() > add_months(today, 7):
+                errors.append("Bookings can be made up to 7 months ahead.")
+
+            # Rule BR-01: at least 5 hours between two events in the same hall.
+            gap = timedelta(hours=5)
+            clash = db.session.scalar(
+                db.select(Booking).where(
+                    Booking.hall_id == hall.id,
+                    # Same hall...
+                    Booking.status.not_in(["Expired", "Rejected", "Cancelled"]),
+                    Booking.start_at < end_at + gap,
+                    Booking.end_at > start_at - gap,
+                )
+            )
+            if clash:
+                errors.append(
+                    f"This time is too close to another event "
+                    f"({clash.start_at:%d %b, %I:%M %p} – {clash.end_at:%I:%M %p}). "
+                    f"Halls need 5 hours between events."
+                )
         if errors:
             return render_template("book.html", hall=hall, errors=errors, form=form)
 
