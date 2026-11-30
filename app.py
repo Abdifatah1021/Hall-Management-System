@@ -1,5 +1,7 @@
 from flask import Flask, render_template, abort, request, redirect, url_for 
 from flask_sqlalchemy import SQLAlchemy
+from datetime import datetime, date, timedelta
+import calendar
 # request: handles incoming data from forms, 
 # redirect: redirects users to a different route,
 # url_for: generates URLs for routes based on their function names.
@@ -27,6 +29,31 @@ class Hall(db.Model):
     @property
     def prices(self):
         return {"Full meal": self.price_full_meal, "Snacks": self.price_snacks, "Drinks only": self.price_drinks}
+
+
+class Booking(db.Model):
+
+    id = db.Column(db.Integer, primary_key=True)
+    reference = db.Column(db.String(20), unique=True)
+    hall_id = db.Column(db.Integer, db.ForeignKey("hall.id"), nullable=False)
+    hall = db.relationship("Hall", backref="bookings")
+    customer_name = db.Column(db.String(100), nullable=False)
+    phone = db.Column(db.String(30), nullable=False)
+    event_type = db.Column(db.String(50), nullable=False)
+    start_at = db.Column(db.DateTime, nullable=False)
+    end_at = db.Column(db.DateTime, nullable=False)
+    guests = db.Column(db.Integer, nullable=False)
+    meal = db.Column(db.String(30), nullable=False)
+    price_per_seat_sen = db.Column(db.Integer, nullable=False)
+    total_sen = db.Column(db.Integer, nullable=False)
+    deposit_sen = db.Column(db.Integer, nullable=False)
+    balance_sen = db.Column(db.Integer, nullable=False)
+    status = db.Column(db.String(20), nullable=False, default="Pending")
+    created_at = db.Column(db.DateTime, nullable=False, default=datetime.now)
+
+@app.template_filter("rm")
+def format_rm(sen):
+    return f"RM {sen / 100:,.2f}"
 
 def seed_halls():
     if db.session.scalar(db.select(db.func.count(Hall.id))) > 0:
