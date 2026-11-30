@@ -8,6 +8,44 @@ app = Flask(__name__)
 app.config["SQLALCHEMY_DATABASE_URI"] = "sqlite:///hoolka.db"
 db = SQLAlchemy(app)
 
+class Hall(db.Model):
+    id = db.Column(db.Integer, primary_key=True)
+    code = db.Column(db.String(10), unique=True, nullable=False)
+    name = db.Column(db.String(100), nullable=False)
+    category = db.Column(db.String(50), nullable=False)
+    min_guests = db.Column(db.Integer, nullable=False)
+    capacity = db.Column(db.Integer, nullable=False)
+    facilities_text = db.Column(db.String(300), default="")
+    price_full_meal = db.Column(db.Integer, nullable=False)
+    price_snacks = db.Column(db.Integer, nullable=False)
+    price_drinks = db.Column(db.Integer, nullable=False)
+
+    @property
+    def facilities(self):
+        return [f for f in self.facilities_text.split(",") if f]
+
+    @property
+    def prices(self):
+        return {"Full meal": self.price_full_meal, "Snacks": self.price_snacks, "Drinks only": self.price_drinks}
+
+def seed_halls():
+    if db.session.scalar(db.select(db.func.count(Hall.id))) > 0:
+        return
+    for h in HALLS:
+        hall = Hall(
+            id=h["id"],
+            code=h["code"],
+            name=h["name"],
+            category=h["category"],
+            min_guests=h["min_guests"],
+            capacity=h["capacity"],
+            facilities_text=",".join(h["facilities"]),
+            price_full_meal=h["prices"]["Full meal"],
+            price_snacks=h["prices"]["Snacks"],
+            price_drinks=h["prices"]["Drinks only"],
+        )
+        db.session.add(hall)
+    db.session.commit()
 HALLS =  [
     {
         "id": 1,
@@ -134,7 +172,10 @@ def booking_summary(reference):
 def page_not_found(error):
     return render_template("404.html"), 404
 
-if __name__== "__main__":
+if __name__ == "__main__":
+    with app.app_context():
+        db.create_all()
+        seed_halls()
     app.run(debug=True)
 
 
