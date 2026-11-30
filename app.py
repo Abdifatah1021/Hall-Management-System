@@ -55,7 +55,7 @@ HALLS =  [
         "min_guests": 150,
         "category": "large hall",
         "facilities": ["stage", "sound system", "air conditioning", "projector"],
-        "prices": {"full meal": 45, "snack": 25, "drinks": 10}
+        "prices": {"Full meal": 45, "Snacks": 25, "Drinks only": 10}
     },
 
     {
@@ -66,7 +66,7 @@ HALLS =  [
                 "min_guests": 300,
                 "category": "large hall",
                 "facilities": ["stage", "sound system", "air conditioning", "projector"],
-                "prices": {"full meal": 40, "snack": 20, "drinks": 10}
+                "prices": {"Full meal": 40, "Snacks": 20, "Drinks only": 10}
     },
     {
         "id": 3,
@@ -76,7 +76,7 @@ HALLS =  [
                 "min_guests": 150,
                 "category": "large hall",
                 "facilities": ["stage", "sound system", "air conditioning", "projector"],
-                "prices": {"full meal": 35, "snack": 18, "drinks": 8}
+                "prices": {"Full meal": 35, "Snacks": 18, "Drinks only": 8}
     },
 ]
 BOOKINGS = []
@@ -88,21 +88,20 @@ def home():
 
 @app.route("/halls")
 def halls():
-    return render_template("halls.html", halls=HALLS)
+    all_halls = db.session.scalars(db.select(Hall).order_by(Hall.id)).all()
+    return render_template("halls.html", halls=all_halls)
 
 @app.route("/halls/<int:hall_id>")
 def hall_detail(hall_id):
-    hall = next((h for h in HALLS if h["id"] == hall_id), None)
-    if hall is None:
-        abort(404)
+    hall = db.get_or_404(Hall, hall_id)
     return render_template("hall_detail.html", hall=hall)
 
 @app.route("/halls/<int:hall_id>/book", methods=["GET", "POST"])
 def book_hall(hall_id):
-     hall = next((h for h in HALLS if h["id"] == hall_id), None)
-     if hall is None:
+    hall = db.get_or_404(Hall, hall_id)
+    if hall is None:
          abort(404)
-     if request.method == "POST":
+    if request.method == "POST":
         form = request.form
         errors = []
         for field, label in [("name", "Full name"), ("phone", "Phone number"),
@@ -118,11 +117,11 @@ def book_hall(hall_id):
                 errors.append("Number of guests must be a whole number.")
             else:
                 guests = int(form["guests"])    
-                if guests < hall["min_guests"] or guests > hall["capacity"]:
+                if guests < hall.min_guests or guests > hall.capacity:
                     errors.append(f"{hall['name']} takes {hall['min_guests']} to {hall['capacity']} guests.")
 
         meal = form.get("meal", "")
-        if meal and meal not in hall["prices"]:
+        if meal and meal not in hall.prices:
             errors.append("Please choose a valid meal option.")
 
         if form.get("start_time") and form.get("end_time") and form["end_time"] <= form["start_time"]:
@@ -131,7 +130,7 @@ def book_hall(hall_id):
         if errors:
             return render_template("book.html", hall=hall, errors=errors, form=form)
         
-        price_per_seat = hall["prices"][meal]
+        price_per_seat = hall.prices[meal]
         total = price_per_seat * guests
         deposit = round(total * DEPOSIT_RATE, 2)
         balance = round(total - deposit, 2)
@@ -140,8 +139,8 @@ def book_hall(hall_id):
 
         booking = {
             "reference": reference,
-            "hall_id": hall["id"],
-            "hall_name": hall["name"],
+            "hall_id": hall.id,
+            "hall_name": hall.name,
             "name": form["name"].strip(),
             "phone": form["phone"].strip(),
             "event_type": form["event_type"],
@@ -159,7 +158,7 @@ def book_hall(hall_id):
         BOOKINGS.append(booking)
 
         return redirect(url_for("booking_summary", reference=reference))
-     return render_template("book.html", hall=hall, errors=[], form={})
+    return render_template("book.html", hall=hall, errors=[], form={})
 
 @app.route("/booking/<reference>")
 def booking_summary(reference):
