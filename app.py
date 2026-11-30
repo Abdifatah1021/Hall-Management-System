@@ -106,7 +106,6 @@ HALLS =  [
                 "prices": {"Full meal": 35, "Snacks": 18, "Drinks only": 8}
     },
 ]
-BOOKINGS = []
 DEPOSIT_RATE = 0.35
 
 @app.route("/")
@@ -126,8 +125,6 @@ def hall_detail(hall_id):
 @app.route("/halls/<int:hall_id>/book", methods=["GET", "POST"])
 def book_hall(hall_id):
     hall = db.get_or_404(Hall, hall_id)
-    if hall is None:
-         abort(404)
     if request.method == "POST":
         form = request.form
         errors = []
@@ -137,61 +134,66 @@ def book_hall(hall_id):
                              ("meal", "Meal option")]:
             if not form.get(field, "").strip():
                 errors.append(f"{label} is required.")
-
         guests = 0
         if form.get("guests", "").strip():
             if not form["guests"].isdigit():
                 errors.append("Number of guests must be a whole number.")
             else:
-                guests = int(form["guests"])    
+                guests = int(form["guests"])
                 if guests < hall.min_guests or guests > hall.capacity:
-                    errors.append(f"{hall['name']} takes {hall['min_guests']} to {hall['capacity']} guests.")
+                    errors.append(f"{hall.name} takes {hall.min_guests} to {hall.capacity} guests.")
 
         meal = form.get("meal", "")
         if meal and meal not in hall.prices:
             errors.append("Please choose a valid meal option.")
 
-        if form.get("start_time") and form.get("end_time") and form["end_time"] <= form["start_time"]:
-            errors.append("End time must be after the start time.")
+        start_at = end_at = None
+
+        if form.get("event_date") and form.get("start_time") and form.get("end_time"):
+            try:
+
+                start_at = datetime.strptime(f'{form["event_date"]} {form["start_time"]}', "%Y-%m-%d %H:%M")
+
+                end_at = datetime.strptime(f'{form["event_date"]} {form["end_time"]}', "%Y-%m-%d %H:%M")
+                if end_at <= start_at:
+                    end_at += timedelta(days=1)
+            except ValueError:
+                errors.append("Please enter a valid date and times.")
 
         if errors:
             return render_template("book.html", hall=hall, errors=errors, form=form)
-        
-        price_per_seat = hall.prices[meal]
-        total = price_per_seat * guests
-        deposit = round(total * DEPOSIT_RATE, 2)
-        balance = round(total - deposit, 2)
 
-        reference = f"HB-2026-{len(BOOKINGS) + 1:05d}"
+        price_per_seat_sen = hall.prices[meal] * 100
+        total_sen = price_per_seat_sen * guests
+        deposit_sen = round(total_sen * DEPOSIT_RATE)
+        balance_sen = total_sen - deposit_sen
 
-        booking = {
-            "reference": reference,
-            "hall_id": hall.id,
-            "hall_name": hall.name,
-            "name": form["name"].strip(),
-            "phone": form["phone"].strip(),
-            "event_type": form["event_type"],
-            "event_date": form["event_date"],
-            "start_time": form["start_time"],
-            "end_time": form["end_time"],
-            "guests": guests,
-            "meal": meal,
-            "price_per_seat": price_per_seat,
-            "total": total,
-            "deposit": deposit,
-            "balance": balance,
-            "status": "Pending",
-        }
-        BOOKINGS.append(booking)
+        booking = Booking(
+            hall_id=hall.id,
+            customer_name=form["name"].strip(),
+            phone=form["phone"].strip(),
+            event_type=form["event_type"],
+            start_at=start_at,
+            end_at=end_at,
+            guests=guests,
+            meal=meal,
+            price_per_seat_sen=price_per_seat_sen,
+            total_sen=total_sen,
+            deposit_sen=deposit_sen,
+            balance_sen=balance_sen,
+        )
+        db.session.add(booking)
+        db.session.flush()
+        booking.reference = f"HB-{booking.created_at.year}-{booking.id:05d}"
+        db.session.commit()
 
-        return redirect(url_for("booking_summary", reference=reference))
+        return redirect(url_for("booking_summary", reference=booking.reference))
     return render_template("book.html", hall=hall, errors=[], form={})
 
-@app.route("/booking/<reference>")
+
+@app.route("/bookings/<reference>")
 def booking_summary(reference):
-    booking = next((b for b in BOOKINGS if b["reference"] == reference), None)
-    if booking is None:
-        abort(404)
+    booking = db.first_or_404(db.select(Booking).filter_by(reference=reference))
     return render_template("booking_summary.html", booking=booking)
 
 @app.errorhandler(404)

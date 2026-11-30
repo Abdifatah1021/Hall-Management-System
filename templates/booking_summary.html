@@ -8,18 +8,20 @@
 <p>Your slot is held. Pay the deposit within 12 hours to keep it.</p>
 
 <div class="form-card">
-    <h2>{{ booking.hall_name }}</h2>
-    <p>{{ booking.event_type }} · {{ booking.event_date }} · {{ booking.start_time }} – {{ booking.end_time }}</p>
+    <h2>{{ booking.hall.name }}</h2>
+    {# booking.hall uses the relationship to reach the Hall object. #}
+    <p>{{ booking.event_type }} · {{ booking.start_at.strftime("%a %d %b %Y") }}</p>
+    {# strftime = "string format time": the opposite of strptime. Turns the datetime into text like "Sat 20 Feb 2027". #}
+    <p>{{ booking.start_at.strftime("%I:%M %p") }} – {{ booking.end_at.strftime("%I:%M %p") }}</p>
+    {# %I:%M %p = 12-hour clock with AM/PM, e.g. 07:00 PM – 12:00 AM. #}
     <p>{{ booking.guests }} guests · {{ booking.meal }}</p>
-    <p>{{ booking.name }} · {{ booking.phone }}</p>
-
+    <p>{{ booking.customer_name }} · {{ booking.phone }}</p>
     <hr>
-    {# A thin dividing line. #}
-    <p>{{ booking.guests }} seats × RM {{ booking.price_per_seat }}</p>
-    <p><strong>Total: RM {{ "{:,.2f}".format(booking.total) }}</strong></p>
-    {# "{:,.2f}".format(...) formats money: commas for thousands, 2 decimals, e.g. 13,500.00 #}
-    <p>Deposit (35%) due within 12 hours: <strong>RM {{ "{:,.2f}".format(booking.deposit) }}</strong></p>
-    <p>Balance due 24 hours before the event: RM {{ "{:,.2f}".format(booking.balance) }}</p>
+    <p>{{ booking.guests }} seats × {{ booking.price_per_seat_sen | rm }}</p>
+    {# The | sends the value through our "rm" filter: 4500 -> "RM 45.00". #}
+    <p><strong>Total: {{ booking.total_sen | rm }}</strong></p>
+    <p>Deposit (35%) due within 12 hours: <strong>{{ booking.deposit_sen | rm }}</strong></p>
+    <p>Balance due 24 hours before the event: {{ booking.balance_sen | rm }}</p>
 </div>
 
 <a class="btn" href="{{ url_for('halls') }}">Back to halls</a>
