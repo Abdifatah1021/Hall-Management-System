@@ -1,0 +1,18 @@
+import os
+
+class Config:
+    # All settings for the app live in this one class.
+
+    SECRET_KEY = os.environ.get("SECRET_KEY", "dev-only-change-me")
+    # It reads SECRET_KEY from the environment; if there isn't one, it uses the dev value.
+    # Before going live, a real random secret goes in a .env file, never on GitHub.
+
+    SQLALCHEMY_DATABASE_URI = "sqlite:///hoolka.db"
+    # Where the database is: same file as before, in the instance folder.
+
+    #Booking rules, in one place
+    DEPOSIT_RATE = 0.35        # BR-09: 35% deposit
+    MIN_EVENT_HOURS = 2        # BR-03: events last at least 2 hours
+    MIN_DAYS_AHEAD = 10        # BR-04: book at least 10 days before
+    MAX_MONTHS_AHEAD = 7       # BR-04: book at most 7 months ahead
+    GAP_HOURS = 5              # BR-01: 5 hours between events in the same hall
