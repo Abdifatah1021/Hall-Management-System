@@ -83,7 +83,7 @@ def book_hall(hall_id):
  
          price_per_seat_sen = hall.prices[meal] * 100
          total_sen = price_per_seat_sen * guests
-         deposit_sen = round(total_sen * DEPOSIT_RATE)
+         deposit_sen = round(total_sen * cfg["DEPOSIT_RATE"])
          balance_sen = total_sen - deposit_sen
  
          booking = Booking(
@@ -105,8 +105,8 @@ def book_hall(hall_id):
          booking.reference = f"HB-{booking.created_at.year}-{booking.id:05d}"
          db.session.commit()
  
-         return redirect(url_for("booking_summary", reference=booking.reference))
-         return render_template("book.html", hall=hall, errors=[], form={})
+         return redirect(url_for("booking.booking_summary", reference=booking.reference))
+  return render_template("book.html", hall=hall, errors=[], form={})
 
 
 @bp.route("/bookings/<reference>")

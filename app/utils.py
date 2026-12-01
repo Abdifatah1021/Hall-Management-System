@@ -7,6 +7,6 @@ def add_months(d, months):
     month = month_index % 12 + 1
     day = min(d.day, calendar.monthrange(year, month)[1])
     return date(year, month, day)
-    def format_rm(sen):
+def format_rm(sen):
 
-     return f"RM {sen / 100:,.2f}"
+    return f"RM {sen / 100:,.2f}"

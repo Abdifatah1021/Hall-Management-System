@@ -5,7 +5,7 @@
 {# The browser tab shows the hall's name. #}
 
 {% block content %}
-<a href="{{ url_for('halls') }}">&larr; Back to all halls</a>
+<a href="{{ url_for('public.halls') }}">&larr; Back to all halls</a>
 {# &larr; is the HTML code for a left arrow. #}
 
 <p class="label">{{ hall.category }} · {{ hall.code }}</p>
@@ -35,7 +35,7 @@
     {% endfor %}
 </ul>
 <p>Price = price per seat × number of guests. No extra fees.</p>
-<a class="btn" href="{{ url_for('book_hall', hall_id=hall.id) }}">Book this hall</a>
+<a class="btn" href="{{ url_for('booking.book_hall', hall_id=hall.id) }}">Book this hall</a>
 {# Links to /halls/1/book (or 2, 3...). book_hall is the function name in app.py. #}
-<a class="btn" href="{{ url_for('halls') }}">Back to halls</a>
+<a class="btn" href="{{ url_for('public.halls') }}">Back to halls</a>
 {% endblock %}

@@ -4,7 +4,7 @@
 {% block title %}Book {{ hall.name }}{% endblock %}
 
 {% block content %}
-<a href="{{ url_for('hall_detail', hall_id=hall.id) }}">&larr; Back to {{ hall.name }}</a>
+<a href="{{ url_for('public.hall_detail', hall_id=hall.id) }}">&larr; Back to {{ hall.name }}</a>
 <p class="label">{{ hall.code }} · {{ hall.min_guests }}–{{ hall.capacity }} guests</p>
 <h1>Book {{ hall.name }}</h1>
 
