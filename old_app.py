@@ -123,17 +123,11 @@ def hall_detail(hall_id):
     return render_template("hall_detail.html", hall=hall)
 
 def add_months(d, months):
-    # Returns the date "months" later, e.g. 30 Nov 2026 + 7 months = 30 Jun 2027.
     month_index = d.month - 1 + months
-    # Months counted from 0 (Jan = 0) so the maths works across years.
     year = d.year + month_index // 12
-    # // is whole-number division: every 12 months adds a year.
     month = month_index % 12 + 1
-    # % is the remainder: the month within that year, back to 1–12.
     day = min(d.day, calendar.monthrange(year, month)[1])
-    # monthrange(...)[1] = the number of days in that month. min() stops "31 June" from happening.
     return date(year, month, day)
-
 @app.route("/halls/<int:hall_id>/book", methods=["GET", "POST"])
 def book_hall(hall_id):
     hall = db.get_or_404(Hall, hall_id)
