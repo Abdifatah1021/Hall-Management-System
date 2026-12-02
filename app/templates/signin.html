@@ -1,0 +1,36 @@
+{% extends "base.html" %}
+
+{% block title %}Sign in{% endblock %}
+
+{% block content %}
+<p class="label">Welcome back</p>
+<h1>Sign in</h1>
+
+{% if errors %}
+<div class="errors">
+    <ul>
+        {% for error in errors %}
+        <li>{{ error }}</li>
+        {% endfor %}
+    </ul>
+</div>
+{% endif %}
+
+<form method="post" class="form-card">
+    <label for="phone">Phone number</label>
+    <input id="phone" name="phone" type="tel" value="{{ form.get('phone', '') }}">
+
+    <label for="password">Password</label>
+    <input id="password" name="password" type="password">
+
+    <label class="radio">
+        <input type="checkbox" name="remember" value="yes">
+        {# A tick box. If ticked, the form sends remember=yes; if not, it sends nothing. #}
+        Remember me
+    </label>
+
+    <button class="btn" type="submit">Sign in</button>
+</form>
+
+<p>New here? <a href="{{ url_for('auth.signup') }}">Create an account</a></p>
+{% endblock %}
