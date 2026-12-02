@@ -1,7 +1,11 @@
 from flask_sqlalchemy import SQLAlchemy
-# The database tool.
+from flask_login import LoginManager
+# handles the login functionality.
 
 db = SQLAlchemy()
-# Creates the database object WITHOUT an app yet.
-# It's connected to the app later, inside create_app(), with db.init_app(app).
-# Keeping it in its own file means any other file can import db without importing the whole app.
+
+login_manager = LoginManager()
+
+login_manager.login_view = "auth.signin"
+# sends the user to the signin page. 
+login_manager.login_message = "Please sign in to continue."
