@@ -1,6 +1,6 @@
 from datetime import datetime, date, timedelta
 from flask import Blueprint, render_template, request, redirect, url_for, current_app
-
+from flask_login import login_required
 from ..extensions import db
 from ..models import Hall, Booking
 from ..utils import add_months
@@ -8,6 +8,7 @@ from ..utils import add_months
 bp = Blueprint("booking", __name__)
 
 @bp.route("/halls/<int:hall_id>/book", methods=["GET", "POST"])
+@login_required
 def book_hall(hall_id):
   cfg = current_app.config
   hall = db.get_or_404(Hall, hall_id)
@@ -113,6 +114,3 @@ def book_hall(hall_id):
 def booking_summary(reference):
     booking = db.first_or_404(db.select(Booking).filter_by(reference=reference))
     return render_template("booking_summary.html", booking=booking)
-
-
-# ---- Paste your /bookings list page from the Step 6 challenge here, with @bp.route instead of @app.route ----
