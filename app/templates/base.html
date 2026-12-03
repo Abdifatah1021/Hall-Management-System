@@ -16,6 +16,10 @@
             {% if current_user.is_authenticated %}
             {# current_user works in every template automatically, thanks to Flask-Login. #}
             <span class="nav-user">{{ current_user.first_name }}</span>
+                        {% if not current_user.phone_verified %}
+            {# Only shows for signed-in users who haven't verified yet. #}
+            <a href="{{ url_for('auth.verify') }}">Verify phone</a>
+            {% endif %}
             {# Shows the signed-in person's first name. #}
             <a href="{{ url_for('auth.signout') }}">Sign out</a>
             {% else %}

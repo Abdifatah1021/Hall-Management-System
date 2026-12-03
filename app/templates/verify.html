@@ -1,0 +1,33 @@
+{% extends "base.html" %}
+
+{% block title %}Verify your phone{% endblock %}
+
+{% block content %}
+<p class="label">One last step</p>
+<h1>Verify your phone</h1>
+<p>Enter the 6-digit code we sent to <strong>{{ current_user.phone }}</strong>.</p>
+
+{% if errors %}
+<div class="errors">
+    <ul>
+        {% for error in errors %}
+        <li>{{ error }}</li>
+        {% endfor %}
+    </ul>
+</div>
+{% endif %}
+
+<form method="post" class="form-card">
+    <label for="code">Verification code</label>
+    <input id="code" name="code" inputmode="numeric" maxlength="6" autocomplete="one-time-code">
+    {# inputmode="numeric" = number keypad on phones.
+       maxlength="6" = can't type more than 6 characters.
+       autocomplete="one-time-code" = phones can fill the code straight from the SMS. #}
+    <button class="btn" type="submit">Verify</button>
+</form>
+
+<form method="post" action="{{ url_for('auth.resend_code') }}">
+    {# A separate small form, because resending must be a POST. #}
+    <p class="hint">Didn't get it? <button class="link-button" type="submit">Send a new code</button></p>
+</form>
+{% endblock %}

@@ -174,3 +174,13 @@ main {
     font-weight: 600;
     margin-left: auto;                           /* pushes the name and links to the right side */
 }
+.link-button {
+    /* A button that looks like a normal link (for "Send a new code"). */
+    background: none;
+    border: none;
+    padding: 0;
+    color: var(--navy);
+    text-decoration: underline;
+    font: inherit;                               /* same font and size as the text around it */
+    cursor: pointer;                             /* the hand pointer, like a link */
+}
