@@ -1,13 +1,26 @@
-from flask import Blueprint, render_template, request, redirect, url_for, flash
-from flask_login import login_user, logout_user, current_user
+from flask import Blueprint, render_template, request, redirect, url_for, flash, current_app
+from flask_login import login_user, logout_user, current_user, login_required
+# current_app (to read settings) and login_required.
+
 from ..extensions import db
 from ..models import User
+from ..sms import send_sms
+# our SMS sender.
 
 bp = Blueprint("auth", __name__)
+
 
 def clean_phone(raw):
     phone = raw.replace(" ", "").replace("-", "")
     return phone
+
+
+def send_verification(user):
+    minutes = current_app.config["VERIFY_CODE_MINUTES"]
+    code = user.new_verify_code(minutes)
+    db.session.commit()
+    send_sms(user.phone, f"Your Hoolka code is {code}. It expires in {minutes} minutes.")
+
 
 @bp.route("/signup", methods=["GET", "POST"])
 def signup():
@@ -33,7 +46,6 @@ def signup():
         if not digits.isdigit() or not 7 <= len(digits) <= 15:
             errors.append("Enter a valid phone number, e.g. +60123456789.")
         elif db.session.scalar(db.select(User).filter_by(phone=phone)):
-#searches for the number in the database, if it finds one, message appears saying that the number is already in use.
             errors.append("An account with this phone number already exists.")
 
         if len(password) < 8:
@@ -50,10 +62,12 @@ def signup():
         db.session.commit()
 
         login_user(user)
-        flash(f"Welcome, {user.first_name}! Your account is ready.")
-        return redirect(url_for("public.home"))
+        send_verification(user)
+        flash(f"Welcome, {user.first_name}! We sent a 6-digit code to {user.phone}.")
+        return redirect(url_for("auth.verify"))
 
     return render_template("signup.html", errors=[], form={})
+
 
 @bp.route("/signin", methods=["GET", "POST"])
 def signin():
@@ -66,6 +80,7 @@ def signin():
         password = form.get("password", "")
 
         user = db.session.scalar(db.select(User).filter_by(phone=phone))
+
         if user is None or not user.check_password(password):
             return render_template(
                 "signin.html",
@@ -89,3 +104,46 @@ def signout():
     logout_user()
     flash("You have signed out.")
     return redirect(url_for("public.home"))
+
+
+@bp.route("/verify", methods=["GET", "POST"])
+@login_required
+def verify():
+    if current_user.phone_verified:
+        return redirect(url_for("public.home"))
+
+    if request.method == "POST":
+        code = request.form.get("code", "").strip()
+        max_attempts = current_app.config["VERIFY_MAX_ATTEMPTS"]
+        error = None
+
+        if current_user.verify_attempts >= max_attempts:
+            error = "Too many wrong tries. Please send a new code."
+        elif current_user.verify_code_expired():
+            error = "This code has expired. Please send a new code."
+        elif not current_user.check_verify_code(code):
+            current_user.verify_attempts += 1
+            db.session.commit()
+            tries_left = max_attempts - current_user.verify_attempts
+            error = f"Wrong code. {tries_left} tries left."
+
+        if error:
+            return render_template("verify.html", errors=[error])
+
+        current_user.phone_verified = True
+        current_user.verify_code_hash = None
+        current_user.verify_code_expires_at = None
+        db.session.commit()
+        flash("Your phone number is verified.")
+        return redirect(url_for("public.home"))
+
+    return render_template("verify.html", errors=[])
+
+
+@bp.route("/verify/resend", methods=["POST"])
+@login_required
+def resend_code():
+    if not current_user.phone_verified:
+        send_verification(current_user)
+        flash(f"We sent a new code to {current_user.phone}.")
+    return redirect(url_for("auth.verify"))
