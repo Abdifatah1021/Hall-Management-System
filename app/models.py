@@ -1,4 +1,6 @@
-from datetime import datetime
+import secrets
+#can never be used cause they are easy to guess. 
+from datetime import datetime, timedelta
 from flask_login import UserMixin
 from werkzeug.security import generate_password_hash, check_password_hash
 from .extensions import db, login_manager
@@ -57,6 +59,13 @@ class User(UserMixin, db.Model):
 
     phone_verified = db.Column(db.Boolean, nullable=False, default=False)
 
+    verify_code_hash = db.Column(db.String(255))
+
+    verify_code_expires_at = db.Column(db.DateTime)
+
+    verify_attempts = db.Column(db.Integer, nullable=False, default=0, server_default="0")
+   #how many times the user has tried to enter the code. 
+
     created_at = db.Column(db.DateTime, nullable=False, default=datetime.now)
 
     @property
@@ -68,7 +77,20 @@ class User(UserMixin, db.Model):
 
     def check_password(self, password):
         return check_password_hash(self.password_hash, password)
+    
+    def new_verify_code(self, minutes):
+        # Makes a new 6-digit code, saves its scrambled version, and returns the real code to send.
+        code = f"{secrets.randbelow(1_000_000):06d}"
+        self.verify_code_hash = generate_password_hash(code)
+        self.verify_code_expires_at = datetime.now() + timedelta(minutes=minutes)
+        self.verify_attempts = 0
+        return code
 
+    def verify_code_expired(self):
+        return self.verify_code_expires_at is None or datetime.now() > self.verify_code_expires_at
+
+    def check_verify_code(self, code):
+        return self.verify_code_hash is not None and check_password_hash(self.verify_code_hash, code)
 
 @login_manager.user_loader
 def load_user(user_id):

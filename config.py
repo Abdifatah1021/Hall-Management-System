@@ -16,3 +16,14 @@ class Config:
     MIN_DAYS_AHEAD = 10        # BR-04: book at least 10 days before
     MAX_MONTHS_AHEAD = 7       # BR-04: book at most 7 months ahead
     GAP_HOURS = 5              # BR-01: 5 hours between events in the same hall
+
+        # Phone verification
+    SMS_BACKEND = "console"
+    # "console" = print the SMS in the terminal (for development).
+    # Later: "telesom" or "somtel" for real messages.
+
+    VERIFY_CODE_MINUTES = 10
+    # A code works for 10 minutes.
+
+    VERIFY_MAX_ATTEMPTS = 5
+    # After 5 wrong tries, the customer must ask for a new code (stops guessing).
