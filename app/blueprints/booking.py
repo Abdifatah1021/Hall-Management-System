@@ -1,6 +1,6 @@
 from datetime import datetime, date, timedelta
-from flask import Blueprint, render_template, request, redirect, url_for, current_app
-from flask_login import login_required
+from flask import Blueprint, render_template, request, redirect, url_for, current_app, flash
+from flask_login import login_required, current_user
 from ..extensions import db
 from ..models import Hall, Booking
 from ..utils import add_months
@@ -10,6 +10,9 @@ bp = Blueprint("booking", __name__)
 @bp.route("/halls/<int:hall_id>/book", methods=["GET", "POST"])
 @login_required
 def book_hall(hall_id):
+  if not current_user.phone_verified:
+      flash("Please verify your phone number before booking.")
+      return redirect(url_for("auth.verify"))
   cfg = current_app.config
   hall = db.get_or_404(Hall, hall_id)
   if request.method == "POST":
