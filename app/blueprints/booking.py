@@ -119,7 +119,7 @@ def book_hall(hall_id):
 @login_required
 def booking_summary(reference):
     booking = db.first_or_404(db.select(Booking).filter_by(reference=reference))
-    if booking.user_id != current_user.id:
+    if booking.user_id != current_user.id and not current_user.is_admin:
         abort(404)
     return render_template("booking_summary.html", booking=booking)
 

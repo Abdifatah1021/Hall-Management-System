@@ -218,4 +218,43 @@ main {
 .status-pending   { background: #FBF3E0; color: var(--gold-ink); }   /* gold: waiting */
 .status-approved  { background: #E7F4EC; color: #1E6B3A; }           /* green: approved */
 .status-rejected,
-.status-cancelled { background: #FEF2F2; color: #991B1B; }           /* red: rejected or cancelled */
+.status-cancelled { background: #FEF2F2; color: #991B1B; }           
+
+.filters {
+    display: flex;
+    gap: 8px;
+    margin-bottom: 20px;
+    flex-wrap: wrap;                             /* moves to a new line on small screens */
+}
+
+.filters a {
+    padding: 6px 14px;
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    background: var(--white);
+    color: var(--navy);
+    text-decoration: none;
+    font-size: 14px;
+}
+
+.filters a.active {
+    /* a.active = a link that ALSO has the class "active" */
+    background: var(--navy);
+    color: var(--ivory);
+    border-color: var(--navy);
+}
+
+.inline-form {
+    display: inline;                             /* puts the two button forms side by side */
+}
+
+.btn-small {
+    padding: 6px 12px;
+    font-size: 13px;
+}
+
+.btn-outline {
+    background: transparent;
+    color: var(--navy);
+    border: 1px solid var(--navy);
+}

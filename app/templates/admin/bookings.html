@@ -1,0 +1,69 @@
+{% extends "base.html" %}
+
+{% block title %}Admin · Bookings{% endblock %}
+
+{% block content %}
+<p class="label">Admin</p>
+<h1>Bookings</h1>
+
+<div class="filters">
+    {# One pill button per status. The active one is navy. #}
+    <a href="{{ url_for('admin.bookings') }}"
+       class="{% if not current_status %}active{% endif %}">All</a>
+    {% for s in statuses %}
+    <a href="{{ url_for('admin.bookings', status=s) }}"
+       class="{% if current_status == s %}active{% endif %}">{{ s }}</a>
+    {# url_for adds ?status=Pending to the address. #}
+    {% endfor %}
+</div>
+
+{% if bookings %}
+<table class="table">
+    <thead>
+        <tr>
+            <th>Reference</th>
+            <th>Customer</th>
+            <th>Hall</th>
+            <th>Date</th>
+            <th>Guests</th>
+            <th>Total</th>
+            <th>Status</th>
+            <th>Action</th>
+        </tr>
+    </thead>
+    <tbody>
+        {% for booking in bookings %}
+        <tr>
+            <td><a href="{{ url_for('booking.booking_summary', reference=booking.reference) }}">{{ booking.reference }}</a></td>
+            <td>{{ booking.customer_name }}<br><span class="hint">{{ booking.phone }}</span></td>
+            {# <br> = a line break: the phone goes under the name. #}
+            <td>{{ booking.hall.name }}</td>
+            <td>{{ booking.start_at.strftime('%d %b %Y, %I:%M %p') }}</td>
+            <td>{{ booking.guests }}</td>
+            <td>{{ booking.total_sen | rm }}</td>
+            <td><span class="status status-{{ booking.status | lower }}">{{ booking.status }}</span></td>
+            <td>
+                {% if booking.status == "Pending" %}
+                {# Buttons only for bookings still waiting for a decision. #}
+                <form method="post" class="inline-form"
+                      action="{{ url_for('admin.decide', booking_id=booking.id, action='approve', status=current_status) }}">
+                    <button class="btn btn-small" type="submit">Approve</button>
+                </form>
+                <form method="post" class="inline-form"
+                      action="{{ url_for('admin.decide', booking_id=booking.id, action='reject', status=current_status) }}">
+                    <button class="btn btn-small btn-outline" type="submit"
+                            onclick="return confirm('Reject {{ booking.reference }}?')">Reject</button>
+                    {# confirm() shows an "Are you sure?" box. Cancel = the form isn't sent. #}
+                </form>
+                {% else %}
+                <span class="hint">No action</span>
+                {% endif %}
+            </td>
+        </tr>
+        {% endfor %}
+    </tbody>
+</table>
+{% else %}
+<p>No bookings{% if current_status %} with status {{ current_status }}{% endif %}.</p>
+{% endif %}
+{% endblock %}
