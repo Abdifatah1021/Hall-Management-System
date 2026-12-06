@@ -1,17 +1,22 @@
-from flask import Blueprint, render_template, request, redirect, url_for, flash
+from datetime import datetime
+
+from flask import Blueprint, render_template, request, redirect, url_for, flash, current_app
 
 from ..extensions import db
 from ..models import Booking
 from ..decorators import admin_required
 from ..sms import send_sms
+from ..payments import expire_unpaid_bookings
+# NEW: from the payments file we create in 12C.
 
 bp = Blueprint("admin", __name__, url_prefix="/admin")
 
-STATUSES = ["Pending", "Approved", "Rejected", "Cancelled", "Expired"]
+STATUSES = ["Pending", "Approved", "Confirmed", "Rejected", "Cancelled", "Expired"]
 
 @bp.route("/bookings")
 @admin_required
 def bookings():
+    expire_unpaid_bookings()
     status = request.args.get("status", "")
 
     query = db.select(Booking).order_by(Booking.created_at.desc())
@@ -28,7 +33,6 @@ def bookings():
 
 
 @bp.route("/bookings/<int:booking_id>/<action>", methods=["POST"])
-
 @admin_required
 def decide(booking_id, action):
     booking = db.get_or_404(Booking, booking_id)
@@ -43,8 +47,10 @@ def decide(booking_id, action):
 
     if action == "approve":
         booking.status = "Approved"
+        booking.approved_at = datetime.now()
+        hours = current_app.config["PAYMENT_HOLD_HOURS"]
         message = (f"Good news! Your booking {booking.reference} at {booking.hall.name} "
-                   f"is approved. Please pay the deposit to confirm it.")
+                   f"is approved. Pay the deposit within {hours} hours to confirm it.")
     else:
         booking.status = "Rejected"
         message = (f"Sorry, your booking {booking.reference} at {booking.hall.name} "

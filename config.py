@@ -1,4 +1,7 @@
 import os
+from dotenv import load_dotenv
+
+load_dotenv()
 
 class Config:
     # All settings for the app live in this one class.
@@ -27,3 +30,9 @@ class Config:
 
     VERIFY_MAX_ATTEMPTS = 5
     # After 5 wrong tries, the customer must ask for a new code (stops guessing).
+    STRIPE_SECRET_KEY = os.environ.get("STRIPE_SECRET_KEY", "")
+    CURRENCY = "myr"
+    # using myr for testing as i'm in malaysia, but this can be changed to somaliland shilling when is needed.
+    PAYMENT_HOLD_HOURS = 12
+    #after approval the user has 12 hours to pay the deposit, if not it will be cancelled due to the rules.
+    

@@ -258,3 +258,14 @@ main {
     color: var(--navy);
     border: 1px solid var(--navy);
 }
+.status-confirmed { background: var(--navy); color: var(--ivory); }   /* navy: confirmed and paid */
+.status-expired   { background: #EEF0F3; color: var(--muted); }       /* grey: expired */
+
+.pay-box {
+    background: #FBF6EA;                         /* the same soft gold as the flash messages */
+    border: 1px solid var(--gold);
+    border-radius: 16px;
+    padding: 18px 22px;
+    margin-bottom: 20px;
+    max-width: 560px;
+}

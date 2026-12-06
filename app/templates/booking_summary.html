@@ -3,9 +3,32 @@
 {% block title %}Booking {{ booking.reference }}{% endblock %}
 
 {% block content %}
-<p class="label">Booking {{ booking.reference }} · {{ booking.status }}</p>
-<h1>Booking submitted</h1>
-<p>Your slot is held. Pay the deposit within 12 hours to keep it.</p>
+<p class="label">Booking {{ booking.reference }}</p>
+<h1>{{ booking.hall.name }}</h1>
+<p><span class="status status-{{ booking.status | lower }}">{{ booking.status }}</span></p>
+{# The same coloured badge as on My bookings. #}
+
+{% if booking.status == "Pending" %}
+{# A different message for each status. elif = "else if". #}
+<p>We've received your request. The hall will review it and send you an SMS.</p>
+{% elif booking.status == "Approved" %}
+<div class="pay-box">
+    <p><strong>Approved!</strong> Pay the deposit of {{ booking.deposit_sen | rm }}
+       before {{ deadline.strftime("%d %b %Y, %I:%M %p") }} to confirm your booking.</p>
+    {% if booking.user_id == current_user.id %}
+    {# Only the customer gets the button. An admin viewing the page doesn't. #}
+    <form method="post" action="{{ url_for('booking.pay_deposit', reference=booking.reference) }}">
+        <button class="btn" type="submit">Pay deposit</button>
+    </form>
+    {% endif %}
+</div>
+{% elif booking.status == "Confirmed" %}
+<p>Your deposit was received on {{ booking.deposit_paid_at.strftime("%d %b %Y") }}. Your booking is confirmed.</p>
+{% elif booking.status == "Expired" %}
+<p>The deposit wasn't paid in time, so this booking has expired. You're welcome to book again.</p>
+{% elif booking.status == "Rejected" %}
+<p>Sorry, this booking couldn't be approved. Please choose another date or contact us.</p>
+{% endif %}
 
 <div class="form-card">
     <h2>{{ booking.hall.name }}</h2>
@@ -20,7 +43,7 @@
     <p>{{ booking.guests }} seats × {{ booking.price_per_seat_sen | rm }}</p>
     {# The | sends the value through our "rm" filter: 4500 -> "RM 45.00". #}
     <p><strong>Total: {{ booking.total_sen | rm }}</strong></p>
-    <p>Deposit (35%) due within 12 hours: <strong>{{ booking.deposit_sen | rm }}</strong></p>
+    <p>Deposit (35%): <strong>{{ booking.deposit_sen | rm }}</strong>{% if booking.status == "Confirmed" %} · paid{% endif %}</p>
     <p>Balance due 24 hours before the event: {{ booking.balance_sen | rm }}</p>
 </div>
 

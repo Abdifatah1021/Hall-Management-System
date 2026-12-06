@@ -45,6 +45,20 @@ class Booking(db.Model):
      balance_sen = db.Column(db.Integer, nullable=False)
      status = db.Column(db.String(20), nullable=False, default="Pending")
      created_at = db.Column(db.DateTime, nullable=False, default=datetime.now)
+     approved_at = db.Column(db.DateTime)
+     # When the admin approved it. The 12-hour payment clock starts here.
+
+     deposit_paid_at = db.Column(db.DateTime)
+     # When the deposit was paid.
+
+     stripe_session_id = db.Column(db.String(255))
+     # The id of the Stripe payment page we created, used to check the payment afterwards.
+
+     def payment_deadline(self, hours):
+         # The time by which the deposit must be paid, or None if not approved yet.
+         if self.approved_at is None:
+             return None
+         return self.approved_at + timedelta(hours=hours)
 
 class User(UserMixin, db.Model):
 

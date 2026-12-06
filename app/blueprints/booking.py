@@ -4,6 +4,7 @@ from flask_login import login_required, current_user
 from ..extensions import db
 from ..models import Hall, Booking
 from ..utils import add_months
+from ..payments import expire_unpaid_bookings, create_checkout, payment_succeeded
 
 bp = Blueprint("booking", __name__)
 
@@ -118,14 +119,68 @@ def book_hall(hall_id):
 @bp.route("/bookings/<reference>")
 @login_required
 def booking_summary(reference):
+    expire_unpaid_bookings()
+    # Update statuses first, so the page never shows an out-of-date "Approved".
     booking = db.first_or_404(db.select(Booking).filter_by(reference=reference))
     if booking.user_id != current_user.id and not current_user.is_admin:
         abort(404)
-    return render_template("booking_summary.html", booking=booking)
+    deadline = booking.payment_deadline(current_app.config["PAYMENT_HOLD_HOURS"])
+    # The "pay before" time shown on the page (None if not approved yet).
+    return render_template("booking_summary.html", booking=booking, deadline=deadline)
 
-@bp.route("/my-bookings")
+
+def get_own_booking(reference):
+    # A helper (not a page): finds the booking and makes sure it belongs to the signed-in customer.
+    # Used by both payment routes, so the check is written only once.
+    booking = db.first_or_404(db.select(Booking).filter_by(reference=reference))
+    if booking.user_id != current_user.id:
+        abort(404)
+    return booking
+
+
+@bp.route("/bookings/<reference>/pay", methods=["POST"])
+@login_required
+def pay_deposit(reference):
+    expire_unpaid_bookings()
+    booking = get_own_booking(reference)
+
+    if booking.status != "Approved":
+        # Only approved bookings can be paid: not Pending, not Expired, not already Confirmed.
+        flash(f"This booking can't be paid now. Its status is {booking.status}.")
+        return redirect(url_for("booking.booking_summary", reference=reference))
+
+    checkout_url = create_checkout(booking)
+    return redirect(checkout_url, code=303)
+    # Sends the customer to Stripe's page. 303 = "go there with GET", which Stripe expects after a POST.
+
+
+@bp.route("/bookings/<reference>/paid")
+@login_required
+def payment_success(reference):
+    # Where Stripe sends the customer back after paying.
+    booking = get_own_booking(reference)
+    session_id = request.args.get("session_id", "")
+
+    if booking.status == "Confirmed":
+        # Already confirmed (e.g. they refreshed the page): just show the booking.
+        return redirect(url_for("booking.booking_summary", reference=reference))
+
+    if session_id and session_id == booking.stripe_session_id and payment_succeeded(session_id):
+        # Three checks: an id was given, it's the id WE created for THIS booking,
+        # and Stripe itself says it's paid.
+        booking.status = "Confirmed"
+        booking.deposit_paid_at = datetime.now()
+        db.session.commit()
+        flash("Deposit received. Your booking is confirmed!")
+    else:
+        flash("We couldn't confirm your payment yet. If you paid, please contact us.")
+
+    return redirect(url_for("booking.booking_summary", reference=reference))
+
+@bp.route("/my-bookings") 
 @login_required
 def my_bookings():
+    expire_unpaid_bookings()
     bookings = db.session.scalars(
         db.select(Booking)
         .filter_by(user_id=current_user.id)
