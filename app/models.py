@@ -30,6 +30,8 @@ class Booking(db.Model):
      reference = db.Column(db.String(20), unique=True)
      hall_id = db.Column(db.Integer, db.ForeignKey("hall.id"), nullable=False)
      hall = db.relationship("Hall", backref="bookings")
+     user_id = db.Column(db.Integer, db.ForeignKey("user.id"), nullable=True)
+     user = db.relationship("User", backref="bookings")
      customer_name = db.Column(db.String(100), nullable=False)
      phone = db.Column(db.String(30), nullable=False)
      event_type = db.Column(db.String(50), nullable=False)
