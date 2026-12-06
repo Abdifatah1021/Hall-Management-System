@@ -1,0 +1,44 @@
+{% extends "base.html" %}
+
+{% block title %}My bookings{% endblock %}
+
+{% block content %}
+<p class="label">{{ current_user.full_name }}</p>
+<h1>My bookings</h1>
+
+{% if bookings %}
+{# An empty list counts as false, so the "else" part shows when there are no bookings. #}
+<table class="table">
+    <thead>
+        {# thead = the heading row of the table. #}
+        <tr>
+            <th>Reference</th>
+            <th>Hall</th>
+            <th>Date</th>
+            <th>Guests</th>
+            <th>Total</th>
+            <th>Status</th>
+        </tr>
+    </thead>
+    <tbody>
+        {# tbody = the data rows. One row per booking. #}
+        {% for booking in bookings %}
+        <tr>
+            <td><a href="{{ url_for('booking.booking_summary', reference=booking.reference) }}">{{ booking.reference }}</a></td>
+            {# The reference links to that booking's summary page. #}
+            <td>{{ booking.hall.name }}</td>
+            <td>{{ booking.start_at.strftime('%d %b %Y, %I:%M %p') }}</td>
+            {# e.g. "20 Feb 2027, 07:00 PM" #}
+            <td>{{ booking.guests }}</td>
+            <td>{{ booking.total_sen | rm }}</td>
+            <td><span class="status status-{{ booking.status | lower }}">{{ booking.status }}</span></td>
+            {# | lower turns "Pending" into "pending", so the class becomes "status-pending" (coloured in CSS). #}
+        </tr>
+        {% endfor %}
+    </tbody>
+</table>
+{% else %}
+<p>You haven't booked a hall yet.</p>
+<a class="btn" href="{{ url_for('public.halls') }}">Browse halls</a>
+{% endif %}
+{% endblock %}

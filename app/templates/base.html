@@ -15,6 +15,7 @@
             <a href="{{ url_for('public.halls') }}">Halls</a>
             {% if current_user.is_authenticated %}
             {# current_user works in every template automatically, thanks to Flask-Login. #}
+                        <a href="{{ url_for('booking.my_bookings') }}">My bookings</a>
             <span class="nav-user">{{ current_user.first_name }}</span>
                         {% if not current_user.phone_verified %}
             {# Only shows for signed-in users who haven't verified yet. #}

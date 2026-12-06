@@ -122,3 +122,13 @@ def booking_summary(reference):
     if booking.user_id != current_user.id:
         abort(404)
     return render_template("booking_summary.html", booking=booking)
+
+@bp.route("/my-bookings")
+@login_required
+def my_bookings():
+    bookings = db.session.scalars(
+        db.select(Booking)
+        .filter_by(user_id=current_user.id)
+        .order_by(Booking.start_at.desc())
+    ).all()
+    return render_template("my_bookings.html", bookings=bookings)
