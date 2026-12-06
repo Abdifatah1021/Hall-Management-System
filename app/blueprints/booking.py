@@ -1,5 +1,5 @@
 from datetime import datetime, date, timedelta
-from flask import Blueprint, render_template, request, redirect, url_for, current_app, flash
+from flask import Blueprint, render_template, request, redirect, url_for, current_app, flash, abort 
 from flask_login import login_required, current_user
 from ..extensions import db
 from ..models import Hall, Booking
@@ -92,6 +92,7 @@ def book_hall(hall_id):
  
          booking = Booking(
              hall_id=hall.id,
+             user_id=current_user.id,
              customer_name=form["name"].strip(),
              phone=form["phone"].strip(),
              event_type=form["event_type"],
@@ -110,10 +111,14 @@ def book_hall(hall_id):
          db.session.commit()
  
          return redirect(url_for("booking.booking_summary", reference=booking.reference))
-  return render_template("book.html", hall=hall, errors=[], form={})
+  form = {"name": current_user.full_name, "phone": current_user.phone}
+  return render_template("book.html", hall=hall, errors=[], form=form)
 
 
 @bp.route("/bookings/<reference>")
+@login_required
 def booking_summary(reference):
     booking = db.first_or_404(db.select(Booking).filter_by(reference=reference))
+    if booking.user_id != current_user.id:
+        abort(404)
     return render_template("booking_summary.html", booking=booking)
