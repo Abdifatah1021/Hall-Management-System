@@ -94,6 +94,11 @@ class User(UserMixin, db.Model):
     def check_verify_code(self, code):
         return self.verify_code_hash is not None and check_password_hash(self.verify_code_hash, code)
 
+    @property
+    def is_admin(self):
+        # True if this user's role is "admin". Used as current_user.is_admin.
+        return self.role == "admin"  
+     
 @login_manager.user_loader
 def load_user(user_id):
     return db.session.get(User, int(user_id))
