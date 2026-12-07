@@ -19,6 +19,7 @@
 {# The same errors box as book.html. #}
 
 <form method="post" class="form-card">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
     <label for="first_name">First name</label>
     <input id="first_name" name="first_name" value="{{ form.get('first_name', '') }}">
 

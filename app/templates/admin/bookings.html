@@ -47,10 +47,12 @@
                 {# Buttons only for bookings still waiting for a decision. #}
                 <form method="post" class="inline-form"
                       action="{{ url_for('admin.decide', booking_id=booking.id, action='approve', status=current_status) }}">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                     <button class="btn btn-small" type="submit">Approve</button>
                 </form>
                 <form method="post" class="inline-form"
                       action="{{ url_for('admin.decide', booking_id=booking.id, action='reject', status=current_status) }}">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                     <button class="btn btn-small btn-outline" type="submit"
                             onclick="return confirm('Reject {{ booking.reference }}?')">Reject</button>
                     {# confirm() shows an "Are you sure?" box. Cancel = the form isn't sent. #}

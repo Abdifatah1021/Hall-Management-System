@@ -18,6 +18,7 @@
 {% endif %}
 
 <form method="post" class="form-card">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
     <label for="code">Verification code</label>
     <input id="code" name="code" inputmode="numeric" maxlength="6" autocomplete="one-time-code">
     {# inputmode="numeric" = number keypad on phones.
@@ -27,7 +28,7 @@
 </form>
 
 <form method="post" action="{{ url_for('auth.resend_code') }}">
-    {# A separate small form, because resending must be a POST. #}
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
     <p class="hint">Didn't get it? <button class="link-button" type="submit">Send a new code</button></p>
 </form>
 {% endblock %}

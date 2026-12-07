@@ -18,6 +18,7 @@
     {% if booking.user_id == current_user.id %}
     {# Only the customer gets the button. An admin viewing the page doesn't. #}
     <form method="post" action="{{ url_for('booking.pay_deposit', reference=booking.reference) }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
         <button class="btn" type="submit">Pay deposit</button>
     </form>
     {% endif %}

@@ -17,6 +17,7 @@
 {% endif %}
 
 <form method="post" class="form-card">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
     <label for="phone">Phone number</label>
     <input id="phone" name="phone" type="tel" value="{{ form.get('phone', '') }}">
 

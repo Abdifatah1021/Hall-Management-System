@@ -22,6 +22,7 @@
 {% endif %}
 
 <form method="post" class="form-card">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
     {# method="post" = send the data with POST, back to this same page's address. #}
 
     <label for="name">Full name</label>
