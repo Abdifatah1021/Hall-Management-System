@@ -99,7 +99,7 @@ def signin():
     return render_template("signin.html", errors=[], form={})
 
 
-@bp.route("/signout")
+@bp.route("/signout", methods=["POST"])
 def signout():
     logout_user()
     flash("You have signed out.")

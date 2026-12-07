@@ -26,7 +26,11 @@
             <a href="{{ url_for('auth.verify') }}">Verify phone</a>
             {% endif %}
             {# Shows the signed-in person's first name. #}
-            <a href="{{ url_for('auth.signout') }}">Sign out</a>
+            <form method="post" action="{{ url_for('auth.signout') }}" class="inline-form">
+                {# A tiny form with just one button, because sign out is now POST. #}
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <button class="nav-button" type="submit">Sign out</button>
+            </form>
             {% else %}
             {# Nobody signed in: show the sign-in and sign-up links instead. #}
             <a href="{{ url_for('auth.signin') }}">Sign in</a>
