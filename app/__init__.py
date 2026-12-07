@@ -1,7 +1,8 @@
-from flask import Flask, render_template
+from flask import Flask, render_template, flash, redirect, request, url_for
+from flask_wtf.csrf import CSRFError
 from config import Config
 
-from .extensions import db, login_manager, migrate
+from .extensions import db, login_manager, migrate, csrf
 
 
 def create_app():
@@ -11,6 +12,7 @@ def create_app():
     db.init_app(app)
     migrate.init_app(app, db)
     login_manager.init_app(app)
+    csrf.init_app(app)
 
     from .utils import format_rm
     app.add_template_filter(format_rm, "rm")
@@ -27,6 +29,12 @@ def create_app():
     @app.errorhandler(404)
     def page_not_found(error):
         return render_template("404.html"), 404
+    
+    @app.errorhandler(CSRFError)
+    # Runs when a form arrives without a valid token.
+    def csrf_failed(error):
+        flash("Your form expired or was not valid. Please try again.")
+        return redirect(request.referrer or url_for("public.home"))
 
     from . import models
 
