@@ -4,7 +4,7 @@ from flask_login import login_required, current_user
 from ..extensions import db
 from ..models import Hall, Booking
 from ..utils import add_months
-from ..payments import expire_unpaid_bookings, create_checkout, payment_succeeded
+from ..payments import expire_unpaid_bookings, create_checkout, payment_succeeded, confirm_deposit
 
 bp = Blueprint("booking", __name__)
 
@@ -166,11 +166,8 @@ def payment_success(reference):
         return redirect(url_for("booking.booking_summary", reference=reference))
 
     if session_id and session_id == booking.stripe_session_id and payment_succeeded(session_id):
-        # Three checks: an id was given, it's the id WE created for THIS booking,
-        # and Stripe itself says it's paid.
-        booking.status = "Confirmed"
-        booking.deposit_paid_at = datetime.now()
-        db.session.commit()
+        confirm_deposit(booking)
+        # The shared function does the status, the time and the SMS.
         flash("Deposit received. Your booking is confirmed!")
     else:
         flash("We couldn't confirm your payment yet. If you paid, please contact us.")

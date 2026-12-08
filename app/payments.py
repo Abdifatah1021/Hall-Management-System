@@ -5,6 +5,7 @@ from flask import current_app, url_for
 from .extensions import db
 from .models import Booking
 
+from .sms import send_sms
 
 def expire_unpaid_bookings():
     hours = current_app.config["PAYMENT_HOLD_HOURS"]
@@ -60,3 +61,26 @@ def payment_succeeded(session_id):
     stripe.api_key = current_app.config["STRIPE_SECRET_KEY"]
     session = stripe.checkout.Session.retrieve(session_id)
     return session.payment_status == "paid"
+
+def confirm_deposit(booking):
+    # Marks the deposit as paid. Used by BOTH the success page and the webhook.
+    # Returns True if it confirmed the booking now, False if nothing changed.
+
+    if booking.status == "Confirmed":
+        # Already done, e.g. the webhook arrived first and then the customer came back.
+        # Doing nothing means the customer never gets two SMS messages.
+        return False
+
+    if booking.status != "Approved":
+        # Rare case: paid but the booking is no longer Approved (e.g. it expired while they were paying).
+        # We don't confirm it, because the slot may be taken. We leave a warning for the admin to refund.
+        print(f"WARNING: payment received for {booking.reference} but its status is "
+              f"{booking.status}. Check it and refund if needed.")
+        return False
+
+    booking.status = "Confirmed"
+    booking.deposit_paid_at = datetime.now()
+    db.session.commit()
+    send_sms(booking.phone, f"Deposit received. Your booking {booking.reference} "
+                            f"at {booking.hall.name} is confirmed.")
+    return True

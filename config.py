@@ -31,6 +31,8 @@ class Config:
     VERIFY_MAX_ATTEMPTS = 5
     # After 5 wrong tries, the customer must ask for a new code (stops guessing).
     STRIPE_SECRET_KEY = os.environ.get("STRIPE_SECRET_KEY", "")
+    STRIPE_WEBHOOK_SECRET = os.environ.get("STRIPE_WEBHOOK_SECRET", "")
+    #it uses to SIGN webhook messages (starts with whsec_).
     CURRENCY = "myr"
     # using myr for testing as i'm in malaysia, but this can be changed to somaliland shilling when is needed.
     PAYMENT_HOLD_HOURS = 12
