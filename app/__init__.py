@@ -21,10 +21,13 @@ def create_app():
     from .blueprints.booking import bp as booking_bp
     from .blueprints.auth import bp as auth_bp
     from .blueprints.admin import bp as admin_bp
+    from .blueprints.webhooks import bp as webhooks_bp
     app.register_blueprint(public_bp)
     app.register_blueprint(booking_bp)
     app.register_blueprint(auth_bp)
     app.register_blueprint(admin_bp)
+    app.register_blueprint(webhooks_bp)
+    csrf.exempt(webhooks_bp)
 
     @app.errorhandler(404)
     def page_not_found(error):
