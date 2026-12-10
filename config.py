@@ -37,4 +37,4 @@ class Config:
     # using myr for testing as i'm in malaysia, but this can be changed to somaliland shilling when is needed.
     PAYMENT_HOLD_HOURS = 12
     #after approval the user has 12 hours to pay the deposit, if not it will be cancelled due to the rules.
-    
+    REFUND_RULES = [(30, 100), (14, 50)]

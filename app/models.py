@@ -54,6 +54,15 @@ class Booking(db.Model):
      stripe_session_id = db.Column(db.String(255))
      # The id of the Stripe payment page we created, used to check the payment afterwards.
 
+     cancelled_at = db.Column(db.DateTime)
+     # When the customer cancelled.
+
+     refund_sen = db.Column(db.Integer, nullable=False, default=0, server_default="0")
+     # How much was refunded,
+
+     stripe_refund_id = db.Column(db.String(255))
+     # Stripe's id for the refund (starts with re_), so the admin can find it in the dashboard.
+
      def payment_deadline(self, hours):
          # The time by which the deposit must be paid, or None if not approved yet.
          if self.approved_at is None:
