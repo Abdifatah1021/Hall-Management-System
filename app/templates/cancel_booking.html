@@ -1,0 +1,34 @@
+{% extends "base.html" %}
+
+{% block title %}Cancel {{ booking.reference }}{% endblock %}
+
+{% block content %}
+<a href="{{ url_for('booking.booking_summary', reference=booking.reference) }}">&larr; Back to booking</a>
+<p class="label">Booking {{ booking.reference }}</p>
+<h1>Cancel this booking?</h1>
+
+<div class="form-card">
+    <h2>{{ booking.hall.name }}</h2>
+    <p>{{ booking.event_type }} · {{ booking.start_at.strftime("%a %d %b %Y, %I:%M %p") }}</p>
+    <hr>
+    {% if booking.status == "Confirmed" %}
+    {# Paid: show exactly what they'll get back BEFORE they confirm. #}
+    <p>Deposit paid: {{ booking.deposit_sen | rm }}</p>
+    {% if refund_sen > 0 %}
+    <p>You'll get back <strong>{{ refund_sen | rm }}</strong> ({{ percent }}% of the deposit) to the card you paid with.</p>
+    {% else %}
+    <p><strong>No refund:</strong> the event is too close to cancel with a refund.</p>
+    {% endif %}
+    {% else %}
+    <p>You haven't paid anything yet, so there's nothing to refund.</p>
+    {% endif %}
+    <p class="hint">Refund rules: 30 days or more before the event, 100% of the deposit.
+       14 to 29 days, 50%. Less than 14 days, no refund.</p>
+
+    <form method="post">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        {# Don't forget the token. Every POST form needs it since Step 13. #}
+        <button class="btn" type="submit">Yes, cancel my booking</button>
+    </form>
+</div>
+{% endblock %}
