@@ -4,7 +4,13 @@ from flask_login import login_required, current_user
 from ..extensions import db
 from ..models import Hall, Booking
 from ..utils import add_months
-from ..payments import expire_unpaid_bookings, create_checkout, payment_succeeded, confirm_deposit
+import stripe
+# Needed to catch Stripe's errors.
+
+from ..payments import (expire_unpaid_bookings, create_checkout, payment_succeeded,
+                        confirm_deposit, refund_for, refund_deposit)
+# Brackets let a long import continue on the next line.
+from ..sms import send_sms
 
 bp = Blueprint("booking", __name__)
 
@@ -184,3 +190,48 @@ def my_bookings():
         .order_by(Booking.start_at.desc())
     ).all()
     return render_template("my_bookings.html", bookings=bookings)
+
+CANCELLABLE = ("Pending", "Approved", "Confirmed")
+# The only statuses a customer can cancel. Rejected, Expired or Cancelled ones are already finished.
+
+@bp.route("/bookings/<reference>/cancel", methods=["GET", "POST"])
+@login_required
+# GET = show "Are you sure?" with the refund amount. POST = actually cancel.
+def cancel_booking(reference):
+    expire_unpaid_bookings()
+    booking = get_own_booking(reference)
+    # Only the customer's OWN booking.nothing else can be cancelled by the customer.
+
+    if booking.status not in CANCELLABLE or booking.start_at <= datetime.now():
+        # Can't cancel an event that has already started, or one that is already finished.
+        flash("This booking can't be cancelled.")
+        return redirect(url_for("booking.booking_summary", reference=reference))
+
+    percent, refund_sen = refund_for(booking, current_app.config["REFUND_RULES"])
+    # Two values come back, so we catch them in two variables.
+    if request.method == "POST":
+        if refund_sen > 0:
+            try:
+                booking.stripe_refund_id = refund_deposit(booking, refund_sen)
+            except stripe.StripeError:
+                # If Stripe fails (no internet, Stripe down...), DON'T cancel.
+                # Otherwise the customer would lose the booking AND not get their money.
+                flash("The refund could not be made right now, so the booking was NOT cancelled. Please try again later.")
+                return redirect(url_for("booking.booking_summary", reference=reference))
+
+        booking.status = "Cancelled"
+        booking.cancelled_at = datetime.now()
+        booking.refund_sen = refund_sen
+        db.session.commit()
+        # The slot is free again: the overlap check already ignores "Cancelled" bookings.
+        message = f"Your booking {booking.reference} at {booking.hall.name} is cancelled."
+        if refund_sen > 0:
+            message += f" A refund of RM {refund_sen / 100:,.2f} is on its way to your card."
+            # += adds more text to the end of the message.
+        send_sms(booking.phone, message)
+
+        flash("Your booking is cancelled.")
+        return redirect(url_for("booking.booking_summary", reference=reference))
+
+    return render_template("cancel_booking.html", booking=booking,
+                           percent=percent, refund_sen=refund_sen)
