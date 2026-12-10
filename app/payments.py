@@ -84,3 +84,34 @@ def confirm_deposit(booking):
     send_sms(booking.phone, f"Deposit received. Your booking {booking.reference} "
                             f"at {booking.hall.name} is confirmed.")
     return True
+def refund_for(booking, rules):
+    # Works out the refund for cancelling NOW. Returns two values: (percent, amount in sen).
+    if booking.status != "Confirmed":
+        # Nothing was paid (Pending or Approved), so there's nothing to give back.
+        return 0, 0
+
+    days_left = (booking.start_at.date() - datetime.now().date()).days
+    # Event date minus today's date gives a timedelta. .days = the number of whole days between them.
+
+    for min_days, percent in rules:
+        # Goes through the rules from the top: first (30, 100), then (14, 50).
+        if days_left >= min_days:
+            return percent, round(booking.deposit_sen * percent / 100)
+            # The first rule that fits wins. 50% of 140000 sen = 70000 sen.
+
+    return 0, 0
+    # No rule fitted: too close to the event, so no refund.
+
+
+def refund_deposit(booking, amount_sen):
+    # Sends the money back through Stripe and returns Stripe's refund id.
+    stripe.api_key = current_app.config["STRIPE_SECRET_KEY"]
+    session = stripe.checkout.Session.retrieve(booking.stripe_session_id)
+    # The payment page we saved. From it we get the actual payment ("payment intent").
+    refund = stripe.Refund.create(
+        payment_intent=session.payment_intent,
+        # Which payment to refund.
+        amount=amount_sen,
+        # How much, in sen. Can be less than what was paid (a partial refund).
+    )
+    return refund.id
