@@ -60,8 +60,31 @@ def decide(booking_id, action):
     # Becomes "Booking approved" or "Booking rejected". .lower() makes "Approved" into "approved".
     db.session.commit()
     send_sms(booking.phone, message)
-    
+
     db.session.commit()
     send_sms(booking.phone, message)
     flash(f"{booking.reference} is now {booking.status}.")
     return redirect(url_for("admin.bookings", status=request.args.get("status", "")))
+
+@bp.route("/cancellations")
+@admin_required
+def cancellations():
+    cancelled = db.session.scalars(
+        db.select(Booking)
+        .filter_by(status="Cancelled")
+        .order_by(Booking.cancelled_at.desc())
+        # Most recently cancelled first.
+    ).all()
+    total_refunded = sum(b.refund_sen for b in cancelled)
+    # Adds up every booking's refund_sen. sum(... for ... in ...) loops and adds in one line.
+    return render_template("admin/cancellations.html",
+                           bookings=cancelled, total_refunded=total_refunded)
+
+@bp.route("/audit")
+@admin_required
+def audit():
+    entries = db.session.scalars(
+        db.select(AuditLog).order_by(AuditLog.created_at.desc()).limit(200)
+        # .limit(200) = only the newest 200, so the page stays fast as the log grows.
+    ).all()
+    return render_template("admin/audit.html", entries=entries)

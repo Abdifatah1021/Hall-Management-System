@@ -1,0 +1,10 @@
+<div class="filters">
+    {# The same pill style as the status filters. The current page's pill is navy. #}
+    <a href="{{ url_for('admin.bookings') }}"
+       class="{% if request.endpoint == 'admin.bookings' %}active{% endif %}">Bookings</a>
+    {# request.endpoint = the name of the page being shown, e.g. "admin.audit". #}
+    <a href="{{ url_for('admin.cancellations') }}"
+       class="{% if request.endpoint == 'admin.cancellations' %}active{% endif %}">Cancellations</a>
+    <a href="{{ url_for('admin.audit') }}"
+       class="{% if request.endpoint == 'admin.audit' %}active{% endif %}">Audit log</a>
+</div>

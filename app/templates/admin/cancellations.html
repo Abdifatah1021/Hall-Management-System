@@ -1,0 +1,47 @@
+{% extends "base.html" %}
+
+{% block title %}Admin · Cancellations{% endblock %}
+
+{% block content %}
+<p class="label">Admin</p>
+<h1>Cancellations</h1>
+{% include "admin/_tabs.html" %}
+
+<p>{{ bookings | length }} cancelled bookings · Total refunded: <strong>{{ total_refunded | rm }}</strong></p>
+{# | length = how many items are in the list. #}
+
+{% if bookings %}
+<table class="table">
+    <thead>
+        <tr>
+            <th>Reference</th>
+            <th>Customer</th>
+            <th>Hall</th>
+            <th>Event date</th>
+            <th>Cancelled on</th>
+            <th>Deposit</th>
+            <th>Refund</th>
+            <th>Stripe refund</th>
+        </tr>
+    </thead>
+    <tbody>
+        {% for booking in bookings %}
+        <tr>
+            <td><a href="{{ url_for('booking.booking_summary', reference=booking.reference) }}">{{ booking.reference }}</a></td>
+            <td>{{ booking.customer_name }}<br><span class="hint">{{ booking.phone }}</span></td>
+            <td>{{ booking.hall.name }}</td>
+            <td>{{ booking.start_at.strftime('%d %b %Y') }}</td>
+            <td>{{ booking.cancelled_at.strftime('%d %b %Y, %I:%M %p') if booking.cancelled_at else '-' }}</td>
+            {# "X if condition else Y" works in templates too: a dash if there's no date. #}
+            <td>{{ booking.deposit_sen | rm if booking.deposit_paid_at else 'Not paid' }}</td>
+            <td>{{ booking.refund_sen | rm }}</td>
+            <td><span class="hint">{{ booking.stripe_refund_id or '-' }}</span></td>
+            {# The re_... id, to search for in the Stripe dashboard. "or '-'" = a dash if empty. #}
+        </tr>
+        {% endfor %}
+    </tbody>
+</table>
+{% else %}
+<p>No cancelled bookings.</p>
+{% endif %}
+{% endblock %}

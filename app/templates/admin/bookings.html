@@ -5,7 +5,8 @@
 {% block content %}
 <p class="label">Admin</p>
 <h1>Bookings</h1>
-
+{% include "admin/_tabs.html" %}
+{# include = paste that file's content here. Write once, use on all 3 admin pages. #}
 <div class="filters">
     {# One pill button per status. The active one is navy. #}
     <a href="{{ url_for('admin.bookings') }}"

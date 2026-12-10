@@ -1,0 +1,49 @@
+{% extends "base.html" %}
+
+{% block title %}Admin · Audit log{% endblock %}
+
+{% block content %}
+<p class="label">Admin</p>
+<h1>Audit log</h1>
+{% include "admin/_tabs.html" %}
+
+<p class="hint">The latest 200 actions, newest first. Entries can't be edited or deleted.</p>
+
+{% if entries %}
+<table class="table">
+    <thead>
+        <tr>
+            <th>When</th>
+            <th>Who</th>
+            <th>Action</th>
+            <th>Booking</th>
+            <th>Details</th>
+        </tr>
+    </thead>
+    <tbody>
+        {% for entry in entries %}
+        <tr>
+            <td>{{ entry.created_at.strftime('%d %b %Y, %I:%M %p') }}</td>
+            <td>
+                {% if entry.actor %}
+                {{ entry.actor.full_name }}{% if entry.actor.is_admin %} <span class="hint">(admin)</span>{% endif %}
+                {% else %}
+                <span class="hint">System</span>
+                {# No actor = an automatic action. #}
+                {% endif %}
+            </td>
+            <td>{{ entry.action }}</td>
+            <td>
+                {% if entry.booking %}
+                <a href="{{ url_for('booking.booking_summary', reference=entry.booking.reference) }}">{{ entry.booking.reference }}</a>
+                {% else %}-{% endif %}
+            </td>
+            <td><span class="hint">{{ entry.details }}</span></td>
+        </tr>
+        {% endfor %}
+    </tbody>
+</table>
+{% else %}
+<p>Nothing has been recorded yet.</p>
+{% endif %}
+{% endblock %}
