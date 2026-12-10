@@ -7,7 +7,8 @@ from ..models import Booking
 from ..decorators import admin_required
 from ..sms import send_sms
 from ..payments import expire_unpaid_bookings
-# NEW: from the payments file we create in 12C.
+from ..audit import log
+from ..models import AuditLog
 
 bp = Blueprint("admin", __name__, url_prefix="/admin")
 
@@ -55,7 +56,11 @@ def decide(booking_id, action):
         booking.status = "Rejected"
         message = (f"Sorry, your booking {booking.reference} at {booking.hall.name} "
                    f"could not be approved. Please contact us or choose another date.")
-
+    log(f"Booking {booking.status.lower()}", booking)
+    # Becomes "Booking approved" or "Booking rejected". .lower() makes "Approved" into "approved".
+    db.session.commit()
+    send_sms(booking.phone, message)
+    
     db.session.commit()
     send_sms(booking.phone, message)
     flash(f"{booking.reference} is now {booking.status}.")

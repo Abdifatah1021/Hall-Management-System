@@ -6,6 +6,7 @@ from .extensions import db
 from .models import Booking
 
 from .sms import send_sms
+from .audit import log
 
 def expire_unpaid_bookings():
     hours = current_app.config["PAYMENT_HOLD_HOURS"]
@@ -20,6 +21,8 @@ def expire_unpaid_bookings():
 
     for booking in overdue:
         booking.status = "Expired"
+        log("Booking expired", booking, "Deposit not paid in time", system=True)
+        # system=True: show "System", not the person whose page load happened to run this check.
 
     if overdue:
         # saves only when there are changes, to avoid unnecessary database writes.
@@ -80,6 +83,7 @@ def confirm_deposit(booking):
 
     booking.status = "Confirmed"
     booking.deposit_paid_at = datetime.now()
+    log("Deposit paid", booking, f"{booking.deposit_sen / 100:,.2f}")
     db.session.commit()
     send_sms(booking.phone, f"Deposit received. Your booking {booking.reference} "
                             f"at {booking.hall.name} is confirmed.")

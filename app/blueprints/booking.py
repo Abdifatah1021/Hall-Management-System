@@ -11,6 +11,7 @@ from ..payments import (expire_unpaid_bookings, create_checkout, payment_succeed
                         confirm_deposit, refund_for, refund_deposit)
 # Brackets let a long import continue on the next line.
 from ..sms import send_sms
+from ..audit import log
 
 bp = Blueprint("booking", __name__)
 
@@ -115,6 +116,7 @@ def book_hall(hall_id):
          db.session.add(booking)
          db.session.flush()
          booking.reference = f"HB-{booking.created_at.year}-{booking.id:05d}"
+         log("Booking created", booking, f"{booking.guests} guests, total {booking.total_sen / 100:,.2f}")
          db.session.commit()
  
          return redirect(url_for("booking.booking_summary", reference=booking.reference))
@@ -222,6 +224,7 @@ def cancel_booking(reference):
         booking.status = "Cancelled"
         booking.cancelled_at = datetime.now()
         booking.refund_sen = refund_sen
+        log("Booking cancelled", booking, f"Refund {refund_sen / 100:,.2f} ({percent}%)")
         db.session.commit()
         # The slot is free again: the overlap check already ignores "Cancelled" bookings.
         message = f"Your booking {booking.reference} at {booking.hall.name} is cancelled."
