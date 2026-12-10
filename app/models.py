@@ -125,3 +125,23 @@ class User(UserMixin, db.Model):
 @login_manager.user_loader
 def load_user(user_id):
     return db.session.get(User, int(user_id))
+
+class AuditLog(db.Model):
+    # One row per important action: "who did what, to which booking, when".
+    id = db.Column(db.Integer, primary_key=True)
+    created_at = db.Column(db.DateTime, nullable=False, default=datetime.now)
+
+    actor_id = db.Column(db.Integer, db.ForeignKey("user.id"), nullable=True)
+    # WHO did it. Empty (None) = the system did it, e.g. auto-expiry or a Stripe webhook.
+    actor = db.relationship("User")
+    # entry.actor -> the User object, to show their name.
+
+    action = db.Column(db.String(50), nullable=False)
+    # WHAT happened, e.g. "Booking approved".
+
+    booking_id = db.Column(db.Integer, db.ForeignKey("booking.id"), nullable=True)
+    booking = db.relationship("Booking", backref="audit_entries")
+    # WHICH booking. backref also gives booking.audit_entries = that booking's history.
+
+    details = db.Column(db.String(300), default="")
+    # Extra information, e.g. the refund amount.
