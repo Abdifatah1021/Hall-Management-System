@@ -1,0 +1,102 @@
+{% extends "base.html" %}
+
+{% block title %}Admin · Dashboard{% endblock %}
+
+{% block content %}
+<p class="label">Admin</p>
+<h1>Dashboard</h1>
+{% include "admin/_tabs.html" %}
+
+<div class="stats">
+    {# Five number tiles. Most are links to the matching filtered list. #}
+    <a class="stat" href="{{ url_for('admin.bookings', status='Pending') }}">
+        <span class="stat-number">{{ pending_count }}</span>
+        <span class="stat-label">Waiting for a decision</span>
+    </a>
+    <a class="stat" href="{{ url_for('admin.bookings', status='Approved') }}">
+        <span class="stat-number">{{ approved_count }}</span>
+        <span class="stat-label">Waiting for deposit</span>
+    </a>
+    <a class="stat" href="{{ url_for('admin.bookings', status='Confirmed') }}">
+        <span class="stat-number">{{ confirmed_count }}</span>
+        <span class="stat-label">Confirmed bookings</span>
+    </a>
+    <div class="stat">
+        <span class="stat-number">{{ deposits_month | rm }}</span>
+        <span class="stat-label">Deposits in {{ month_name }}</span>
+    </div>
+    <a class="stat" href="{{ url_for('admin.cancellations') }}">
+        <span class="stat-number">{{ refunds_month | rm }}</span>
+        <span class="stat-label">Refunds in {{ month_name }}</span>
+    </a>
+</div>
+
+<h2>Today's events</h2>
+{% if todays_events %}
+<table class="table">
+    <thead>
+        <tr><th>Time</th><th>Hall</th><th>Event</th><th>Customer</th><th>Guests</th><th>Balance due</th></tr>
+    </thead>
+    <tbody>
+        {% for b in todays_events %}
+        <tr>
+            <td>{{ b.start_at.strftime('%I:%M %p') }} – {{ b.end_at.strftime('%I:%M %p') }}</td>
+            <td>{{ b.hall.name }}</td>
+            <td><a href="{{ url_for('booking.booking_summary', reference=b.reference) }}">{{ b.event_type }}</a></td>
+            <td>{{ b.customer_name }}<br><span class="hint">{{ b.phone }}</span></td>
+            <td>{{ b.guests }}</td>
+            <td>{{ b.balance_sen | rm }}</td>
+            {# What the staff still need to collect on the day. #}
+        </tr>
+        {% endfor %}
+    </tbody>
+</table>
+{% else %}
+<p class="hint">No events today.</p>
+{% endif %}
+
+<div class="two-columns">
+    <section>
+        <h2>Oldest pending requests</h2>
+        {% if pending %}
+        <ul class="simple-list">
+            {% for b in pending %}
+            <li>
+                <a href="{{ url_for('booking.booking_summary', reference=b.reference) }}">{{ b.reference }}</a>
+                · {{ b.hall.name }} · {{ b.start_at.strftime('%d %b %Y') }}
+                <br><span class="hint">Requested {{ b.created_at.strftime('%d %b, %I:%M %p') }} by {{ b.customer_name }}</span>
+            </li>
+            {% endfor %}
+        </ul>
+        <a href="{{ url_for('admin.bookings', status='Pending') }}">Review all pending &rarr;</a>
+        {% else %}
+        <p class="hint">Nothing waiting. All caught up.</p>
+        {% endif %}
+    </section>
+
+    <section>
+        <h2>Waiting for deposit</h2>
+        {% if awaiting_payment %}
+        <ul class="simple-list">
+            {% for b in awaiting_payment %}
+            <li>
+                <a href="{{ url_for('booking.booking_summary', reference=b.reference) }}">{{ b.reference }}</a>
+                · {{ b.customer_name }} · {{ b.deposit_sen | rm }}
+                {% set deadline = b.payment_deadline(hold_hours) %}
+                {# set = make a variable inside the template. #}
+                {% if deadline %}
+                <br><span class="hint">Must pay by {{ deadline.strftime('%d %b, %I:%M %p') }}</span>
+                {% else %}
+                <br><span class="hint">No deadline: approved before payments were added</span>
+                {# Bookings approved in Step 11 have no approved_at, so no deadline.
+                   Without this check, the page would crash on them. #}
+                {% endif %}
+            </li>
+            {% endfor %}
+        </ul>
+        {% else %}
+        <p class="hint">No deposits outstanding.</p>
+        {% endif %}
+    </section>
+</div>
+{% endblock %}

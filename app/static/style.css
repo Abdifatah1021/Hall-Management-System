@@ -285,3 +285,59 @@ main {
 .nav-button:hover {
     color: var(--gold);
 }
+.stats {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+    /* As many columns as fit, each at least 180px wide. On a phone, they stack. */
+    gap: 16px;
+    margin-bottom: 32px;
+}
+
+.stat {
+    background: var(--white);
+    border: 1px solid var(--border);
+    border-top: 3px solid var(--gold);           /* the gold top edge, like the form cards */
+    border-radius: 16px;
+    padding: 18px 20px;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    color: var(--text);
+    text-decoration: none;
+}
+
+a.stat:hover {
+    border-color: var(--gold);                   /* tiles that are links get a gold outline on hover */
+}
+
+.stat-number {
+    font-family: "Cormorant Garamond", serif;    /* the heading font, for big numbers */
+    font-size: 32px;
+    font-weight: 600;
+    color: var(--navy);
+    font-variant-numeric: tabular-nums;          /* all digits the same width, so numbers line up */
+}
+
+.stat-label {
+    font-size: 13px;
+    color: var(--muted);
+}
+
+.two-columns {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+    /* Two columns side by side on a laptop, one under the other on a phone. */
+    gap: 32px;
+    margin-top: 32px;
+}
+
+.simple-list {
+    list-style: none;                            /* no bullet points */
+    padding: 0;
+    margin: 0 0 12px;
+}
+
+.simple-list li {
+    padding: 10px 0;
+    border-bottom: 1px solid var(--border);
+}

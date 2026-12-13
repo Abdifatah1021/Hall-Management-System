@@ -17,7 +17,7 @@
             {# current_user works in every template automatically, thanks to Flask-Login. #}
             {% if current_user.is_admin %}
             {# Only admins see this link. #}
-            <a href="{{ url_for('admin.bookings') }}">Admin</a>
+            <a href="{{ url_for('admin.dashboard') }}">Admin</a>
             {% endif %}
                         <a href="{{ url_for('booking.my_bookings') }}">My bookings</a>
             <span class="nav-user">{{ current_user.first_name }}</span>
