@@ -1,5 +1,4 @@
-from datetime import datetime
-
+from datetime import datetime, timedelta
 from flask import Blueprint, render_template, request, redirect, url_for, flash, current_app
 
 from ..extensions import db
@@ -11,6 +10,76 @@ from ..audit import log
 from ..models import AuditLog
 
 bp = Blueprint("admin", __name__, url_prefix="/admin")
+@bp.route("/")
+# url_prefix is "/admin", so this page is /admin/
+@admin_required
+def dashboard():
+    expire_unpaid_bookings()
+    # Update statuses first, so the numbers are correct.
+
+    now = datetime.now()
+    today_start = now.replace(hour=0, minute=0, second=0, microsecond=0)
+    # .replace() makes a copy with some parts changed: today at 00:00.
+    tomorrow_start = today_start + timedelta(days=1)
+    month_start = today_start.replace(day=1)
+    # The 1st of this month at 00:00.
+    hold_hours = current_app.config["PAYMENT_HOLD_HOURS"]
+
+    def count(status):
+        # A small helper INSIDE the route: how many bookings have this status?
+        return db.session.scalar(
+            db.select(db.func.count(Booking.id)).filter_by(status=status)
+            # db.func.count = SQL's COUNT(): the database counts. Faster than loading every booking.
+        )
+
+    deposits_month = db.session.scalar(
+        db.select(db.func.coalesce(db.func.sum(Booking.deposit_sen), 0))
+        # db.func.sum = SQL's SUM(): adds them up in the database.
+        # coalesce(..., 0) = "if there's nothing to add up, give 0 instead of None".
+        .where(Booking.deposit_paid_at >= month_start)
+        # Only deposits paid since the 1st of this month.
+    )
+    refunds_month = db.session.scalar(
+        db.select(db.func.coalesce(db.func.sum(Booking.refund_sen), 0))
+        .where(Booking.cancelled_at >= month_start)
+    )
+
+    todays_events = db.session.scalars(
+        db.select(Booking)
+        .where(Booking.status == "Confirmed",
+               Booking.start_at >= today_start,
+               Booking.start_at < tomorrow_start)
+               # From 00:00 today up to (but not including) 00:00 tomorrow = today.
+        .order_by(Booking.start_at)
+        # Earliest event first.
+    ).all()
+
+    pending = db.session.scalars(
+        db.select(Booking).filter_by(status="Pending")
+        .order_by(Booking.created_at).limit(5)
+        # The 5 OLDEST requests: those customers have waited longest for an answer.
+    ).all()
+
+    awaiting_payment = db.session.scalars(
+        db.select(Booking).filter_by(status="Approved")
+        .order_by(Booking.approved_at).limit(5)
+        # Approved longest ago = closest to their payment deadline.
+    ).all()
+
+    return render_template(
+        "admin/dashboard.html",
+        pending_count=count("Pending"),
+        approved_count=count("Approved"),
+        confirmed_count=count("Confirmed"),
+        deposits_month=deposits_month,
+        refunds_month=refunds_month,
+        todays_events=todays_events,
+        pending=pending,
+        awaiting_payment=awaiting_payment,
+        hold_hours=hold_hours,
+        month_name=now.strftime("%B %Y"),
+        # %B = the full month name: "December 2026".
+    )
 
 STATUSES = ["Pending", "Approved", "Confirmed", "Rejected", "Cancelled", "Expired"]
 
