@@ -3,7 +3,7 @@ from flask import Blueprint, render_template, request, redirect, url_for, curren
 from flask_login import login_required, current_user
 from ..extensions import db
 from ..models import Hall, Booking
-from ..utils import add_months
+from ..utils import add_months, qr_svg 
 import stripe
 # Needed to catch Stripe's errors.
 
@@ -238,3 +238,24 @@ def cancel_booking(reference):
 
     return render_template("cancel_booking.html", booking=booking,
                            percent=percent, refund_sen=refund_sen)
+
+@bp.route("/bookings/<reference>/receipt")
+@login_required
+def receipt(reference):
+    booking = db.first_or_404(db.select(Booking).filter_by(reference=reference))
+    if booking.user_id != current_user.id and not current_user.is_admin:
+        abort(404)
+
+    if booking.status != "Confirmed":
+        # Only paid bookings get a receipt.
+        flash("A receipt is available once the deposit is paid.")
+        return redirect(url_for("booking.booking_summary", reference=reference))
+
+    token = booking.ensure_checkin_token()
+    db.session.commit()
+    # Bookings confirmed BEFORE today have no code yet, so this gives them one now.
+
+    checkin_url = url_for("admin.checkin", token=token, _external=True)
+    # The FULL link (http://...), because a phone camera opens it from outside the site.
+    return render_template("receipt.html", booking=booking,
+                           qr=qr_svg(checkin_url), checkin_url=checkin_url)

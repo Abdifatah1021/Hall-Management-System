@@ -1,0 +1,60 @@
+{% extends "base.html" %}
+
+{% block title %}Receipt {{ booking.reference }}{% endblock %}
+
+{% block content %}
+<div class="no-print">
+    {# no-print = hidden when printing (see the CSS). #}
+    <a href="{{ url_for('booking.booking_summary', reference=booking.reference) }}">&larr; Back to booking</a>
+</div>
+
+<div class="receipt">
+    <div class="receipt-head">
+        <span class="brand-dark">Hoolka</span>
+        <span class="label">Booking receipt</span>
+    </div>
+
+    <div class="receipt-body">
+        <div>
+            <p class="label">Reference</p>
+            <h1>{{ booking.reference }}</h1>
+
+            <p class="label">Hall</p>
+            <p>{{ booking.hall.name }} ({{ booking.hall.code }})</p>
+
+            <p class="label">Event</p>
+            <p>{{ booking.event_type }} · {{ booking.start_at.strftime("%A %d %B %Y") }}<br>
+               {{ booking.start_at.strftime("%I:%M %p") }} – {{ booking.end_at.strftime("%I:%M %p") }}</p>
+            {# %A = full day name ("Saturday"), %B = full month name ("February"). #}
+
+            <p class="label">Customer</p>
+            <p>{{ booking.customer_name }} · {{ booking.phone }}</p>
+
+            <p class="label">Guests and meal</p>
+            <p>{{ booking.guests }} guests · {{ booking.meal }}</p>
+        </div>
+
+        <div class="receipt-qr">
+            {{ qr | safe }}
+            {# | safe = "this is real HTML/SVG, draw it". Without it, Jinja would show the SVG code as text.
+               It's safe here because WE made this SVG, not a user. #}
+            <p class="hint">Show this code at the counter on the event day.</p>
+        </div>
+    </div>
+
+    <table class="receipt-money">
+        <tr><td>{{ booking.guests }} seats × {{ booking.price_per_seat_sen | rm }}</td><td>{{ booking.total_sen | rm }}</td></tr>
+        <tr><td>Deposit paid on {{ booking.deposit_paid_at.strftime("%d %b %Y") }}</td><td>− {{ booking.deposit_sen | rm }}</td></tr>
+        <tr class="receipt-total"><td>Balance due 24 hours before the event</td><td>{{ booking.balance_sen | rm }}</td></tr>
+    </table>
+</div>
+
+<div class="no-print receipt-actions">
+    <button class="btn" type="button" onclick="window.print()">Print receipt</button>
+    {# window.print() opens the browser's print window. "Save as PDF" works from there too. #}
+    {% if current_user.is_admin %}
+    <p class="hint">Check-in link: <a href="{{ checkin_url }}">{{ checkin_url }}</a></p>
+    {# Only admins see the link as text, which is handy for testing on the laptop. #}
+    {% endif %}
+</div>
+{% endblock %}

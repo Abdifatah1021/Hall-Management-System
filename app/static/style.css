@@ -341,3 +341,90 @@ a.stat:hover {
     padding: 10px 0;
     border-bottom: 1px solid var(--border);
 }
+
+/* ---------- Receipt ---------- */
+.receipt {
+    background: var(--white);
+    border: 1px solid var(--border);
+    border-top: 6px solid var(--navy);           /* a thick navy top edge, like a printed ticket */
+    border-radius: 16px;
+    padding: 28px 32px;
+    max-width: 720px;
+    margin: 16px 0;
+}
+
+.receipt-head {
+    display: flex;
+    justify-content: space-between;              /* logo on the left, "Booking receipt" on the right */
+    align-items: center;
+    border-bottom: 1px solid var(--border);
+    padding-bottom: 12px;
+    margin-bottom: 16px;
+}
+
+.brand-dark {
+    font-family: "Cormorant Garamond", serif;
+    font-size: 28px;
+    font-weight: 700;
+    color: var(--navy);
+}
+
+.receipt-body {
+    display: grid;
+    grid-template-columns: 1fr 200px;            /* details on the left, a 200px QR on the right */
+    gap: 24px;
+}
+
+.receipt-body p {
+    margin: 0 0 10px;
+}
+
+.receipt-body .label {
+    margin: 0;
+}
+
+.receipt-qr svg {
+    width: 100%;                                 /* the QR fills its 200px column */
+    height: auto;
+}
+
+.receipt-money {
+    width: 100%;
+    margin-top: 20px;
+    border-collapse: collapse;
+}
+
+.receipt-money td {
+    padding: 8px 0;
+    border-top: 1px solid var(--border);
+}
+
+.receipt-money td:last-child {
+    /* :last-child = the last cell in each row (the amounts) */
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+}
+
+.receipt-total td {
+    font-weight: 700;
+    color: var(--navy);
+}
+
+.receipt-actions {
+    margin-top: 12px;
+}
+
+@media print {
+    nav, .no-print, .flash {
+        display: none;                          
+    }
+
+    body {
+        background: white;                     
+    }
+
+    .receipt {
+        border: 1px solid #999;
+        margin: 0;
+    }
+}

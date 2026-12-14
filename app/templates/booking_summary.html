@@ -25,6 +25,7 @@
 </div>
 {% elif booking.status == "Confirmed" %}
 <p>Your deposit was received on {{ booking.deposit_paid_at.strftime("%d %b %Y") }}. Your booking is confirmed.</p>
+<a class="btn" href="{{ url_for('booking.receipt', reference=booking.reference) }}">View receipt with QR code</a>
 {% elif booking.status == "Expired" %}
 <p>The deposit wasn't paid in time, so this booking has expired. You're welcome to book again.</p>
 {% elif booking.status == "Cancelled" %}
