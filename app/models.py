@@ -63,6 +63,20 @@ class Booking(db.Model):
      stripe_refund_id = db.Column(db.String(255))
      # Stripe's id for the refund (starts with re_), so the admin can find it in the dashboard.
 
+
+     checkin_token = db.Column(db.String(64), unique=True)
+     # The random code inside the QR. unique=True: no two bookings can share one.
+
+     checked_in_at = db.Column(db.DateTime)
+     # When the staff checked the customer in at the counter.
+
+     def ensure_checkin_token(self):
+         # generates a random code for the QR if it doesn't exist yet. 
+         if not self.checkin_token:
+             self.checkin_token = secrets.token_urlsafe(24)
+             # 24 random bytes as URL-safe text (about 32 characters). Impossible to guess.
+         return self.checkin_token
+
      def payment_deadline(self, hours):
          # The time by which the deposit must be paid, or None if not approved yet.
          if self.approved_at is None:
@@ -144,4 +158,4 @@ class AuditLog(db.Model):
     # WHICH booking. backref also gives booking.audit_entries = that booking's history.
 
     details = db.Column(db.String(300), default="")
-    # Extra information, e.g. the refund amount.
+    # Extra information, e.g. the refund amount.    

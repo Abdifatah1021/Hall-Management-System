@@ -83,6 +83,8 @@ def confirm_deposit(booking):
 
     booking.status = "Confirmed"
     booking.deposit_paid_at = datetime.now()
+    booking.ensure_checkin_token()
+    #every confirmed booking gets it's own check-in code straight away.
     log("Deposit paid", booking, f"{booking.deposit_sen / 100:,.2f}")
     db.session.commit()
     send_sms(booking.phone, f"Deposit received. Your booking {booking.reference} "
