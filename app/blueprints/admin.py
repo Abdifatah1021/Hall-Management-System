@@ -157,3 +157,28 @@ def audit():
         # .limit(200) = only the newest 200, so the page stays fast as the log grows.
     ).all()
     return render_template("admin/audit.html", entries=entries)
+
+@bp.route("/checkin/<token>", methods=["GET", "POST"])
+@admin_required
+# Only staff (admins) can check people in. A customer who scans their own QR gets a 404.
+def checkin(token):
+    booking = db.first_or_404(db.select(Booking).filter_by(checkin_token=token))
+    # A wrong or made-up code: 404.
+    is_today = booking.start_at.date() == datetime.now().date()
+    # True if the event is today, used to warn staff about the wrong day.
+
+    if request.method == "POST":
+        if booking.status != "Confirmed":
+            # E.g. cancelled after the receipt was printed.
+            flash(f"Can't check in: this booking is {booking.status}.")
+        elif booking.checked_in_at:
+            # Stops the same receipt being used twice.
+            flash("Already checked in.")
+        else:
+            booking.checked_in_at = datetime.now()
+            log("Checked in", booking)
+            db.session.commit()
+            flash(f"{booking.customer_name} is checked in.")
+        return redirect(url_for("admin.checkin", token=token))
+
+    return render_template("admin/checkin.html", booking=booking, is_today=is_today)

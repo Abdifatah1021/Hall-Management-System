@@ -1,0 +1,35 @@
+{% extends "base.html" %}
+
+{% block title %}Check-in {{ booking.reference }}{% endblock %}
+
+{% block content %}
+<p class="label">Counter check-in</p>
+<h1>{{ booking.customer_name }}</h1>
+<p><span class="status status-{{ booking.status | lower }}">{{ booking.status }}</span></p>
+
+{% if booking.status != "Confirmed" %}
+{# Big red warnings, so staff can't miss them. #}
+<div class="errors">This booking is <strong>{{ booking.status }}</strong>. Do not let the event go ahead without speaking to a manager.</div>
+{% elif not is_today %}
+<div class="errors">This event is on <strong>{{ booking.start_at.strftime("%A %d %B %Y") }}</strong>, not today.</div>
+{% endif %}
+
+<div class="form-card">
+    <h2>{{ booking.hall.name }}</h2>
+    <p>{{ booking.reference }} · {{ booking.event_type }}</p>
+    <p>{{ booking.start_at.strftime("%d %b %Y, %I:%M %p") }} – {{ booking.end_at.strftime("%I:%M %p") }}</p>
+    <p>{{ booking.guests }} guests · {{ booking.meal }}</p>
+    <p>{{ booking.phone }}</p>
+    <hr>
+    <p><strong>Balance to collect: {{ booking.balance_sen | rm }}</strong></p>
+
+    {% if booking.checked_in_at %}
+    <p class="flash">Checked in at {{ booking.checked_in_at.strftime("%I:%M %p on %d %b %Y") }}.</p>
+    {% elif booking.status == "Confirmed" %}
+    <form method="post">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <button class="btn" type="submit">Check in</button>
+    </form>
+    {% endif %}
+</div>
+{% endblock %}
