@@ -38,3 +38,23 @@ class Config:
     PAYMENT_HOLD_HOURS = 12
     #after approval the user has 12 hours to pay the deposit, if not it will be cancelled due to the rules.
     REFUND_RULES = [(30, 100), (14, 50)]
+
+    
+
+class TestConfig(Config):
+    # (Config) = "start with everything from Config, then change these settings for tests".
+    TESTING = True
+    # Flask's test mode: errors show clearly instead of the error page.
+
+    SQLALCHEMY_DATABASE_URI = "sqlite://"
+    # No file name = a database that lives ONLY in memory and disappears after each test.
+    # Your real hoolka.db is never touched.
+
+    WTF_CSRF_ENABLED = False
+    # Tests send forms directly, without opening the page first, so they can't have tokens.
+    # CSRF stays ON for the real app.
+
+    SECRET_KEY = "test-secret"
+    STRIPE_SECRET_KEY = "sk_test_fake"
+    STRIPE_WEBHOOK_SECRET = "whsec_test_secret"
+    # Fake keys: tests never contact the real Stripe.

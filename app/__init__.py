@@ -5,9 +5,10 @@ from config import Config
 from .extensions import db, login_manager, migrate, csrf
 
 
-def create_app():
+def create_app(config_class=Config):
+    # config_class=Config: the normal app uses Config, and tests pass TestConfig instead.
     app = Flask(__name__)
-    app.config.from_object(Config)
+    app.config.from_object(config_class)
 
     db.init_app(app)
     migrate.init_app(app, db)
