@@ -17,6 +17,9 @@ class Hall(db.Model):
     price_snacks = db.Column(db.Integer, nullable=False)
     price_drinks = db.Column(db.Integer, nullable=False)
 
+    is_active = db.Column(db.Boolean, nullable=False, default=True, server_default="1")
+    # if it's true the customer can see it on the booking page. false it is hidden
+
     @property
     def facilities(self):
         return [f for f in self.facilities_text.split(",") if f]

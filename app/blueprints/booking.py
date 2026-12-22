@@ -23,6 +23,9 @@ def book_hall(hall_id):
       return redirect(url_for("auth.verify"))
   cfg = current_app.config
   hall = db.get_or_404(Hall, hall_id)
+  if not hall.is_active:
+      abort(404)
+      # maybe someone can type the URL of a hall that is hidden so we must hide it.
   if request.method == "POST":
          form = request.form
          errors = []
