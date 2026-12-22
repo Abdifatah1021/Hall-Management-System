@@ -1,0 +1,54 @@
+{% extends "base.html" %}
+
+{% block title %}Admin · Halls{% endblock %}
+
+{% block content %}
+<p class="label">Admin</p>
+<h1>Halls</h1>
+{% include "admin/_tabs.html" %}
+
+<a class="btn" href="{{ url_for('admin.new_hall') }}">Add a hall</a>
+
+<table class="table">
+    <thead>
+        <tr>
+            <th>Hall ID</th>
+            <th>Name</th>
+            <th>Guests</th>
+            <th>Full meal</th>
+            <th>Snacks</th>
+            <th>Drinks only</th>
+            <th>Status</th>
+            <th>Action</th>
+        </tr>
+    </thead>
+    <tbody>
+        {% for hall in halls %}
+        <tr>
+            <td>{{ hall.code }}</td>
+            <td>{{ hall.name }}<br><span class="hint">{{ hall.category }}</span></td>
+            <td>{{ hall.min_guests }}–{{ hall.capacity }}</td>
+            <td>RM {{ hall.price_full_meal }}</td>
+            <td>RM {{ hall.price_snacks }}</td>
+            <td>RM {{ hall.price_drinks }}</td>
+            <td>
+                {% if hall.is_active %}
+                <span class="status status-approved">Visible</span>
+                {% else %}
+                <span class="status status-expired">Hidden</span>
+                {% endif %}
+                {# Reuses the green and grey badge colours from the bookings pages. #}
+            </td>
+            <td>
+                <a class="btn btn-small btn-outline" href="{{ url_for('admin.edit_hall', hall_id=hall.id) }}">Edit</a>
+                <form method="post" class="inline-form" action="{{ url_for('admin.toggle_hall', hall_id=hall.id) }}">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <button class="btn btn-small" type="submit">{{ "Hide" if hall.is_active else "Show" }}</button>
+                    {# The button text changes with the hall's status. #}
+                </form>
+            </td>
+        </tr>
+        {% endfor %}
+    </tbody>
+</table>
+{% endblock %}

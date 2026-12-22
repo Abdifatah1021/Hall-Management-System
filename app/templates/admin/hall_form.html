@@ -1,0 +1,59 @@
+{% extends "base.html" %}
+
+{% block title %}{{ "Edit " ~ hall.name if hall else "Add a hall" }}{% endblock %}
+{# ~ joins text in Jinja: "Edit " ~ "Grand Hall" = "Edit Grand Hall". #}
+
+{% block content %}
+<a href="{{ url_for('admin.halls') }}">&larr; Back to halls</a>
+<p class="label">Admin</p>
+<h1>{{ "Edit " ~ hall.name if hall else "Add a hall" }}</h1>
+
+{% if errors %}
+<div class="errors">
+    <p><strong>Please fix the following:</strong></p>
+    <ul>
+        {% for error in errors %}
+        <li>{{ error }}</li>
+        {% endfor %}
+    </ul>
+</div>
+{% endif %}
+
+<form method="post" class="form-card">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+    <label for="code">Hall ID</label>
+    <input id="code" name="code" value="{{ form.get('code', '') }}">
+    <p class="hint">A short unique code, e.g. HL004.</p>
+
+    <label for="name">Name</label>
+    <input id="name" name="name" value="{{ form.get('name', '') }}">
+
+    <label for="category">Category</label>
+    <input id="category" name="category" value="{{ form.get('category', '') }}">
+    <p class="hint">e.g. large hall, conference hall.</p>
+
+    <label for="min_guests">Minimum guests</label>
+    <input id="min_guests" name="min_guests" type="number" min="1" value="{{ form.get('min_guests', '') }}">
+
+    <label for="capacity">Capacity (maximum guests)</label>
+    <input id="capacity" name="capacity" type="number" min="1" value="{{ form.get('capacity', '') }}">
+
+    <label for="facilities">Facilities</label>
+    <input id="facilities" name="facilities" value="{{ form.get('facilities', '') }}">
+    <p class="hint">Separate with commas: stage, sound system, air conditioning.</p>
+
+    <p class="label">Price per seat (RM)</p>
+    <label for="price_full_meal">Full meal</label>
+    <input id="price_full_meal" name="price_full_meal" type="number" min="1" value="{{ form.get('price_full_meal', '') }}">
+
+    <label for="price_snacks">Snacks</label>
+    <input id="price_snacks" name="price_snacks" type="number" min="1" value="{{ form.get('price_snacks', '') }}">
+
+    <label for="price_drinks">Drinks only</label>
+    <input id="price_drinks" name="price_drinks" type="number" min="1" value="{{ form.get('price_drinks', '') }}">
+    <p class="hint">New prices apply to new bookings only. Existing bookings keep the price they were made with.</p>
+
+    <button class="btn" type="submit">{{ "Save changes" if hall else "Add hall" }}</button>
+</form>
+{% endblock %}
