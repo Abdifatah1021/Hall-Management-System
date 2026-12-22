@@ -1,3 +1,4 @@
+![Tests](https://github.com/Abdifatah1021/Hall-Management-System/actions/workflows/tests.yml/badge.svg)
 # Hall Management System
 
 A web app for booking lecture and event halls, built with Python and Flask.
@@ -16,3 +17,9 @@ Python, Flask, HTML, CSS (database and payments coming soon)
 4. Install packages: `pip install -r requirements.txt`
 5. Start the app: `python app.py`
 6. Open http://127.0.0.1:5000
+
+
+## Running the tests
+
+    pip install -r requirements.txt
+    pytest
