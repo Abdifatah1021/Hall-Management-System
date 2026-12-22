@@ -2,7 +2,7 @@ from datetime import datetime, timedelta
 from flask import Blueprint, render_template, request, redirect, url_for, flash, current_app
 
 from ..extensions import db
-from ..models import Booking
+from ..models import Booking, Hall
 from ..decorators import admin_required
 from ..sms import send_sms
 from ..payments import expire_unpaid_bookings
@@ -182,3 +182,106 @@ def checkin(token):
         return redirect(url_for("admin.checkin", token=token))
 
     return render_template("admin/checkin.html", booking=booking, is_today=is_today)
+
+HALL_FIELDS = ["code", "name", "category", "min_guests", "capacity",
+               "facilities", "price_full_meal", "price_snacks", "price_drinks"]
+
+def read_hall_form(form, hall=None):
+    errors = []
+    data = {field: form.get(field, "").strip() for field in HALL_FIELDS}
+
+    for field in ["code", "name", "category"]:
+        if not data[field]:
+            errors.append(f"{field.capitalize()} is required.")
+
+    data["code"] = data["code"].upper()
+    if data["code"]:
+        existing = db.session.scalar(db.select(Hall).filter_by(code=data["code"]))
+        if existing and existing is not hall:
+            errors.append(f"Another hall already uses the code {data['code']}.")
+
+    numbers = {
+        "min_guests": "Minimum guests",
+        "capacity": "Capacity",
+        "price_full_meal": "Full meal price",
+        "price_snacks": "Snacks price",
+        "price_drinks": "Drinks only price",
+    }
+    for field, label in numbers.items():
+        if not data[field].isdigit() or int(data[field]) == 0:
+            errors.append(f"{label} must be a whole number above 0.")
+        else:
+            data[field] = int(data[field])
+
+    if not errors and data["min_guests"] > data["capacity"]:
+        errors.append("Minimum guests can't be more than the capacity.")
+
+    facilities = [f.strip() for f in data["facilities"].split(",") if f.strip()]
+    data["facilities_text"] = ",".join(facilities)
+    del data["facilities"]
+    return data, errors
+
+
+@bp.route("/halls")
+@admin_required
+def halls():
+    all_halls = db.session.scalars(db.select(Hall).order_by(Hall.code)).all()
+    return render_template("admin/halls.html", halls=all_halls)
+
+
+@bp.route("/halls/new", methods=["GET", "POST"])
+@admin_required
+def new_hall():
+    if request.method == "POST":
+        data, errors = read_hall_form(request.form)
+        if errors:
+            return render_template("admin/hall_form.html", hall=None, form=request.form, errors=errors)
+
+        hall = Hall(**data)
+        db.session.add(hall)
+        db.session.flush()
+        log("Hall created", details=f"{hall.code} {hall.name}")
+        db.session.commit()
+        flash(f"{hall.name} was added.")
+        return redirect(url_for("admin.halls"))
+
+    return render_template("admin/hall_form.html", hall=None, form={}, errors=[])
+
+
+@bp.route("/halls/<int:hall_id>/edit", methods=["GET", "POST"])
+@admin_required
+def edit_hall(hall_id):
+    hall = db.get_or_404(Hall, hall_id)
+
+    if request.method == "POST":
+        data, errors = read_hall_form(request.form, hall=hall)
+        if errors:
+            return render_template("admin/hall_form.html", hall=hall, form=request.form, errors=errors)
+
+        for field, value in data.items():
+            setattr(hall, field, value)
+        log("Hall updated", details=f"{hall.code} {hall.name}")
+        db.session.commit()
+        flash(f"{hall.name} was updated.")
+        return redirect(url_for("admin.halls"))
+
+    form = {
+        "code": hall.code, "name": hall.name, "category": hall.category,
+        "min_guests": hall.min_guests, "capacity": hall.capacity,
+        "facilities": ", ".join(hall.facilities),
+        "price_full_meal": hall.price_full_meal, "price_snacks": hall.price_snacks,
+        "price_drinks": hall.price_drinks,
+    }
+    return render_template("admin/hall_form.html", hall=hall, form=form, errors=[])
+
+
+@bp.route("/halls/<int:hall_id>/toggle", methods=["POST"])
+@admin_required
+def toggle_hall(hall_id):
+    hall = db.get_or_404(Hall, hall_id)
+    hall.is_active = not hall.is_active
+    action = "Hall shown" if hall.is_active else "Hall hidden"
+    log(action, details=f"{hall.code} {hall.name}")
+    db.session.commit()
+    flash(f"{hall.name} is now {'visible to customers' if hall.is_active else 'hidden from customers'}.")
+    return redirect(url_for("admin.halls"))
