@@ -287,3 +287,31 @@ def toggle_hall(hall_id):
     db.session.commit()
     flash(f"{hall.name} is now {'visible to customers' if hall.is_active else 'hidden from customers'}.")
     return redirect(url_for("admin.halls"))
+
+@bp.route("/settings", methods=["GET", "POST"])
+@admin_required
+def settings():
+    if request.method == "POST":
+        if request.form.get("reset"):
+            # The "Reset to defaults" button sends reset=yes.
+            db.session.execute(db.delete(Setting))
+            # Deletes every saved setting, so rules() falls back to config.py.
+            log("Settings reset", details="Back to the default rules")
+            db.session.commit()
+            flash("Settings are back to the defaults.")
+            return redirect(url_for("admin.settings"))
+
+        errors = save_settings(request.form)
+        if errors:
+            return render_template("admin/settings.html", settings=SETTINGS,
+                                   values=request.form, errors=errors)
+            # values=request.form: the form comes back with what the admin typed.
+
+        log("Settings changed", details=", ".join(f"{k}={request.form[k]}" for k in SETTINGS))
+        # Records every value, e.g. "DEPOSIT_PERCENT=40, PAYMENT_HOLD_HOURS=24, ...".
+        db.session.commit()
+        flash("Settings saved. They apply to new bookings from now on.")
+        return redirect(url_for("admin.settings"))
+
+    return render_template("admin/settings.html", settings=SETTINGS, values=rules(), errors=[])
+    # values=rules(): the form opens filled with the values in use right now.

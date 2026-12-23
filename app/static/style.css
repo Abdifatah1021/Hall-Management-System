@@ -428,3 +428,6 @@ a.stat:hover {
         margin: 0;
     }
 }
+.reset-form {
+    margin-top: 16px;                            /* a little space between the two forms */
+}

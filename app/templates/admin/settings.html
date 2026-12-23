@@ -1,0 +1,43 @@
+{% extends "base.html" %}
+
+{% block title %}Admin · Settings{% endblock %}
+
+{% block content %}
+<p class="label">Admin</p>
+<h1>Settings</h1>
+{% include "admin/_tabs.html" %}
+
+<p class="hint">Changes apply to new bookings and new cancellations. Bookings that already exist keep their price and deposit.</p>
+
+{% if errors %}
+<div class="errors">
+    <p><strong>Please fix the following:</strong></p>
+    <ul>
+        {% for error in errors %}
+        <li>{{ error }}</li>
+        {% endfor %}
+    </ul>
+</div>
+{% endif %}
+
+<form method="post" class="form-card">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+    {% for key, (label, low, high) in settings.items() %}
+    {# One label and box per setting, built from the SETTINGS list.
+       Add a setting there, and it appears here by itself. #}
+    <label for="{{ key }}">{{ label }}</label>
+    <input id="{{ key }}" name="{{ key }}" type="number" min="{{ low }}" max="{{ high }}"
+           value="{{ values[key] }}">
+    {% endfor %}
+
+    <button class="btn" type="submit">Save settings</button>
+</form>
+
+<form method="post" class="reset-form">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <input type="hidden" name="reset" value="yes">
+    <button class="btn btn-outline" type="submit"
+            onclick="return confirm('Put every setting back to the default?')">Reset to defaults</button>
+</form>
+{% endblock %}

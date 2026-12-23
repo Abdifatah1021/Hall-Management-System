@@ -12,4 +12,6 @@
     <a href="{{ url_for('admin.halls') }}"
        class="{% if request.endpoint in ['admin.halls', 'admin.new_hall', 'admin.edit_hall'] %}active{% endif %}">Halls</a>
     {# "in [...]" keeps the Halls tab active on the list, add and edit pages. #}
+        <a href="{{ url_for('admin.settings') }}"
+       class="{% if request.endpoint == 'admin.settings' %}active{% endif %}">Settings</a>
 </div>
