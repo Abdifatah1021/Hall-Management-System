@@ -162,3 +162,10 @@ class AuditLog(db.Model):
 
     details = db.Column(db.String(300), default="")
     # Extra information, e.g. the refund amount.    
+
+class Setting(db.Model):
+    # One row per setting the owner changed, e.g. key="DEPOSIT_PERCENT", value="40".
+    key = db.Column(db.String(50), primary_key=True)
+    # The key itself is the primary key: each setting can only be stored once.
+    value = db.Column(db.String(100), nullable=False)
+    # Stored as text and turned into a number when read.
