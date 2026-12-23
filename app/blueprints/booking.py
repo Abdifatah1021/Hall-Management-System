@@ -68,7 +68,7 @@ def book_hall(hall_id):
              # Rule BR-03: an event lasts at least 2 hours.
              if end_at - start_at < timedelta(hours=cfg["MIN_EVENT_HOURS"]):
                  # Subtracting two datetimes gives a timedelta (a length of time), which we can compare.
-                 errors.append("Events must last at least 2 hours.")
+                 errors.append(f"Events must last at least {cfg['MIN_EVENT_HOURS']} hours.")
  
              # Rule BR-04: book at least 10 days and at most 7 months before the event.
              today = date.today()
