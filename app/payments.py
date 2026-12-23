@@ -7,9 +7,10 @@ from .models import Booking
 
 from .sms import send_sms
 from .audit import log
+from .settings import rules
 
 def expire_unpaid_bookings():
-    hours = current_app.config["PAYMENT_HOLD_HOURS"]
+    hours = rules()["PAYMENT_HOLD_HOURS"]
     cutoff = datetime.now() - timedelta(hours=hours)
 
     overdue = db.session.scalars(

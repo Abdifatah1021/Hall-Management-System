@@ -22,8 +22,10 @@
     {% else %}
     <p>You haven't paid anything yet, so there's nothing to refund.</p>
     {% endif %}
-    <p class="hint">Refund rules: 30 days or more before the event, 100% of the deposit.
-       14 to 29 days, 50%. Less than 14 days, no refund.</p>
+    <p class="hint">Refund rules: {{ rules.REFUND_FULL_DAYS }} days or more before the event, 100% of the deposit.
+       {{ rules.REFUND_PARTIAL_DAYS }} days or more, {{ rules.REFUND_PARTIAL_PERCENT }}%.
+       Less than {{ rules.REFUND_PARTIAL_DAYS }} days, no refund.</p>
+    {# rules.REFUND_FULL_DAYS works like rules["REFUND_FULL_DAYS"] in Jinja. #}
 
     <form method="post">
         <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">

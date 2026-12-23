@@ -12,6 +12,7 @@ from ..payments import (expire_unpaid_bookings, create_checkout, payment_succeed
 # Brackets let a long import continue on the next line.
 from ..sms import send_sms
 from ..audit import log
+from ..settings import rules
 
 bp = Blueprint("booking", __name__)
 
@@ -21,7 +22,7 @@ def book_hall(hall_id):
   if not current_user.phone_verified:
       flash("Please verify your phone number before booking.")
       return redirect(url_for("auth.verify"))
-  cfg = current_app.config
+  cfg = rules()
   hall = db.get_or_404(Hall, hall_id)
   if not hall.is_active:
       abort(404)
@@ -135,7 +136,7 @@ def booking_summary(reference):
     booking = db.first_or_404(db.select(Booking).filter_by(reference=reference))
     if booking.user_id != current_user.id and not current_user.is_admin:
         abort(404)
-    deadline = booking.payment_deadline(current_app.config["PAYMENT_HOLD_HOURS"])
+    deadline = booking.payment_deadline(rules()["PAYMENT_HOLD_HOURS"])
     # The "pay before" time shown on the page (None if not approved yet).
     return render_template("booking_summary.html", booking=booking, deadline=deadline)
 
@@ -212,7 +213,8 @@ def cancel_booking(reference):
         flash("This booking can't be cancelled.")
         return redirect(url_for("booking.booking_summary", reference=reference))
 
-    percent, refund_sen = refund_for(booking, current_app.config["REFUND_RULES"])
+        current_rules = rules()
+        percent, refund_sen = refund_for(booking, current_rules["REFUND_RULES"])
     # Two values come back, so we catch them in two variables.
     if request.method == "POST":
         if refund_sen > 0:
@@ -238,9 +240,8 @@ def cancel_booking(reference):
 
         flash("Your booking is cancelled.")
         return redirect(url_for("booking.booking_summary", reference=reference))
-
     return render_template("cancel_booking.html", booking=booking,
-                           percent=percent, refund_sen=refund_sen)
+                           percent=percent, refund_sen=refund_sen, rules=current_rules)
 
 @bp.route("/bookings/<reference>/receipt")
 @login_required

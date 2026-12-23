@@ -7,6 +7,8 @@ from ..decorators import admin_required
 from ..sms import send_sms
 from ..payments import expire_unpaid_bookings
 from ..audit import log
+from ..settings import SETTINGS, rules, save_settings
+from ..models import Setting
 from ..models import AuditLog
 
 bp = Blueprint("admin", __name__, url_prefix="/admin")
@@ -23,7 +25,7 @@ def dashboard():
     tomorrow_start = today_start + timedelta(days=1)
     month_start = today_start.replace(day=1)
     # The 1st of this month at 00:00.
-    hold_hours = current_app.config["PAYMENT_HOLD_HOURS"]
+    hold_hours = rules()["PAYMENT_HOLD_HOURS"]
 
     def count(status):
         # A small helper INSIDE the route: how many bookings have this status?
@@ -118,7 +120,7 @@ def decide(booking_id, action):
     if action == "approve":
         booking.status = "Approved"
         booking.approved_at = datetime.now()
-        hours = current_app.config["PAYMENT_HOLD_HOURS"]
+        hours = rules()["PAYMENT_HOLD_HOURS"]
         message = (f"Good news! Your booking {booking.reference} at {booking.hall.name} "
                    f"is approved. Pay the deposit within {hours} hours to confirm it.")
     else:
