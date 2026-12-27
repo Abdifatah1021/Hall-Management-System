@@ -211,3 +211,78 @@ def change_password():
         return redirect(url_for("auth.account"))
 
     return render_template("change_password.html", errors=[])
+
+
+@bp.route("/forgot-password", methods=["GET", "POST"])
+def forgot_password():
+    if current_user.is_authenticated:
+        # Already signed in? Changing the password is the right page.
+        return redirect(url_for("auth.change_password"))
+
+    if request.method == "POST":
+        phone = clean_phone(request.form.get("phone", ""))
+        user = db.session.scalar(db.select(User).filter_by(phone=phone))
+
+        if user is not None:
+            minutes = current_app.config["VERIFY_CODE_MINUTES"]
+            code = user.new_verify_code(minutes)
+            db.session.commit()
+            send_sms(user.phone, f"Your Hoolka password reset code is {code}. "
+                                 f"It expires in {minutes} minutes.")
+
+        session["reset_phone"] = phone
+        # Remember which number is being reset, for the next page.
+        flash("If an account uses that number, we sent it a 6-digit code.")
+        # The SAME message whether the account exists or not. Otherwise strangers could type
+        # numbers to find out who has an account.
+        return redirect(url_for("auth.reset_password"))
+
+    return render_template("forgot_password.html")
+
+
+@bp.route("/reset-password", methods=["GET", "POST"])
+def reset_password():
+    phone = session.get("reset_phone")
+    if not phone:
+        # Nobody asked for a code yet: go to the first step.
+        return redirect(url_for("auth.forgot_password"))
+
+    if request.method == "POST":
+        code = request.form.get("code", "").strip()
+        new = request.form.get("new_password", "")
+        confirm = request.form.get("confirm", "")
+        user = db.session.scalar(db.select(User).filter_by(phone=phone))
+        max_attempts = current_app.config["VERIFY_MAX_ATTEMPTS"]
+
+        errors = check_new_password(new, confirm)
+        if user is None:
+            errors.append("That code is wrong.")
+            # Unknown number: the same message as a wrong code, so nothing is revealed.
+        elif user.verify_attempts >= max_attempts:
+            errors.append("Too many wrong tries. Please ask for a new code.")
+        elif user.verify_code_expired():
+            errors.append("That code has expired. Please ask for a new one.")
+        elif not errors and not user.check_verify_code(code):
+            # The code is only checked (and a wrong one counted) when the passwords are fine.
+            user.verify_attempts += 1
+            db.session.commit()
+            errors.append("That code is wrong.")
+
+        if errors:
+            return render_template("reset_password.html", errors=errors, phone=phone)
+
+        user.set_password(new)
+        user.verify_code_hash = None
+        user.verify_code_expires_at = None
+        # The code is used up and can never work again.
+        user.phone_verified = True
+        # They just proved they have this phone.
+        log("Password reset", details=user.phone)
+        db.session.commit()
+        session.pop("reset_phone", None)
+        # Forget the phone: the reset is finished.
+        send_sms(user.phone, "Your Hoolka password was reset. If this wasn't you, contact us now.")
+        flash("Your password is reset. Please sign in with your new password.")
+        return redirect(url_for("auth.signin"))
+
+    return render_template("reset_password.html", errors=[], phone=phone)
