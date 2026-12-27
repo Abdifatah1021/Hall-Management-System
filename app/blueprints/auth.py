@@ -172,3 +172,42 @@ def account():
 
     form = {"first_name": current_user.first_name, "last_name": current_user.last_name}
     return render_template("account.html", errors=[], form=form)
+
+def check_new_password(password, confirm):
+    # The rules for a new password, written once and used by BOTH change and reset.
+    errors = []
+    if len(password) < 8:
+        errors.append("The new password must be at least 8 characters.")
+    if password != confirm:
+        errors.append("The two new passwords don't match.")
+    return errors
+
+
+@bp.route("/account/password", methods=["GET", "POST"])
+@login_required
+def change_password():
+    if request.method == "POST":
+        current = request.form.get("current_password", "")
+        new = request.form.get("new_password", "")
+        confirm = request.form.get("confirm", "")
+
+        errors = []
+        if not current_user.check_password(current):
+            # Asking for the current password stops someone who finds your phone unlocked,
+            # already signed in, from changing it.
+            errors.append("Your current password is wrong.")
+        errors += check_new_password(new, confirm)
+        # += adds the items from the second list onto the first.
+
+        if errors:
+            return render_template("change_password.html", errors=errors)
+
+        current_user.set_password(new)
+        log("Password changed")
+        db.session.commit()
+        send_sms(current_user.phone, "Your Hoolka password was changed. If this wasn't you, contact us now.")
+        # A security alert: if someone else changed it, the real owner finds out straight away.
+        flash("Your password is changed.")
+        return redirect(url_for("auth.account"))
+
+    return render_template("change_password.html", errors=[])
