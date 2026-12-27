@@ -20,7 +20,8 @@
             <a href="{{ url_for('admin.dashboard') }}">Admin</a>
             {% endif %}
                         <a href="{{ url_for('booking.my_bookings') }}">My bookings</a>
-            <span class="nav-user">{{ current_user.first_name }}</span>
+            <a class="nav-user" href="{{ url_for('auth.account') }}">{{ current_user.first_name }}</a>
+            {# The same gold name as before, now clickable. #}
                         {% if not current_user.phone_verified %}
             {# Only shows for signed-in users who haven't verified yet. #}
             <a href="{{ url_for('auth.verify') }}">Verify phone</a>

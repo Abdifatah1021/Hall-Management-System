@@ -1,0 +1,39 @@
+{% extends "base.html" %}
+
+{% block title %}My account{% endblock %}
+
+{% block content %}
+<p class="label">My account</p>
+<h1>{{ current_user.full_name }}</h1>
+
+{% if errors %}
+<div class="errors">
+    <ul>
+        {% for error in errors %}
+        <li>{{ error }}</li>
+        {% endfor %}
+    </ul>
+</div>
+{% endif %}
+
+<form method="post" class="form-card">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+    <label for="first_name">First name</label>
+    <input id="first_name" name="first_name" value="{{ form.get('first_name', '') }}">
+
+    <label for="last_name">Last name</label>
+    <input id="last_name" name="last_name" value="{{ form.get('last_name', '') }}">
+
+    <label>Phone number</label>
+    <p>{{ current_user.phone }}
+       {% if current_user.phone_verified %}<span class="status status-approved">Verified</span>
+       {% else %}<a href="{{ url_for('auth.verify') }}">Verify now</a>{% endif %}</p>
+    {# Shown, not editable. #}
+    <p class="hint">To change your phone number, please contact the hall.</p>
+
+    <button class="btn" type="submit">Save details</button>
+</form>
+
+<p><a href="{{ url_for('auth.change_password') }}">Change my password</a></p>
+{% endblock %}

@@ -1,11 +1,11 @@
-from flask import Blueprint, render_template, request, redirect, url_for, flash, current_app
+from flask import Blueprint, render_template, request, redirect, url_for, flash, current_app, session
 from flask_login import login_user, logout_user, current_user, login_required
 # current_app (to read settings) and login_required.
 
 from ..extensions import db
 from ..models import User
 from ..sms import send_sms
-# our SMS sender.
+from ..audit import log
 
 bp = Blueprint("auth", __name__)
 
@@ -147,3 +147,28 @@ def resend_code():
         send_verification(current_user)
         flash(f"We sent a new code to {current_user.phone}.")
     return redirect(url_for("auth.verify"))
+
+@bp.route("/account", methods=["GET", "POST"])
+@login_required
+def account():
+    if request.method == "POST":
+        first_name = request.form.get("first_name", "").strip()
+        last_name = request.form.get("last_name", "").strip()
+
+        errors = []
+        if not first_name:
+            errors.append("First name is required.")
+        if not last_name:
+            errors.append("Last name is required.")
+
+        if errors:
+            return render_template("account.html", errors=errors, form=request.form)
+
+        current_user.first_name = first_name
+        current_user.last_name = last_name
+        db.session.commit()
+        flash("Your details are saved.")
+        return redirect(url_for("auth.account"))
+
+    form = {"first_name": current_user.first_name, "last_name": current_user.last_name}
+    return render_template("account.html", errors=[], form=form)
