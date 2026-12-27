@@ -431,3 +431,50 @@ a.stat:hover {
 .reset-form {
     margin-top: 16px;                            /* a little space between the two forms */
 }
+/* ---------- Password boxes ---------- */
+.password-field {
+    position: relative;                          /* lets the eye button be placed ON the box */
+    display: flex;
+}
+
+.password-field input {
+    flex: 1;                                     /* the box fills the full width, like the other boxes */
+    padding-right: 48px;                         /* room on the right so typing never goes under the eye */
+}
+
+.password-toggle {
+    position: absolute;                          /* placed on top of the box... */
+    right: 6px;                                  /* ...near its right edge... */
+    top: 50%;
+    transform: translateY(-50%);                 /* ...and exactly in the middle, top to bottom */
+    display: flex;
+    padding: 6px;                                /* a bigger area to tap on a phone */
+    background: none;
+    border: none;
+    border-radius: 8px;
+    color: var(--muted);                         /* grey icon */
+    cursor: pointer;
+}
+
+.password-toggle:hover {
+    color: var(--navy);                          /* navy when the mouse is over it */
+}
+
+.password-toggle:focus-visible {
+    outline: 2px solid var(--gold);              /* a gold ring when reached with the Tab key */
+}
+
+.password-toggle svg {
+    width: 20px;
+    height: 20px;
+}
+
+.form-card input[type="password"] {
+    /* Bigger, clearer dots. This only applies while the password is HIDDEN:
+       when the eye shows it, the box becomes type="text" and goes back to the normal font. */
+    font-family: Verdana, sans-serif;            /* Verdana draws much rounder, fuller dots than Jost */
+    font-size: 20px;
+    letter-spacing: 0.15em;                      /* a little space between the dots */
+    padding-top: 9px;
+    padding-bottom: 9px;                         /* slightly less padding, so the bigger text keeps the box the same height */
+}
