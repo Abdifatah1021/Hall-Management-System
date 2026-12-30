@@ -29,34 +29,47 @@ def expire_unpaid_bookings():
         # saves only when there are changes, to avoid unnecessary database writes.
         db.session.commit()
 
-def create_checkout(booking):
+def create_checkout(booking, kind="deposit"):
+    # kind="deposit" (the default, so the existing Pay deposit button doesn't change) or kind="balance".
     stripe.api_key = current_app.config["STRIPE_SECRET_KEY"]
 
-    success_url = url_for("booking.payment_success", reference=booking.reference, _external=True)
+    if kind == "balance":
+        amount_sen = booking.balance_sen
+        item_name = f"Balance for {booking.hall.name}"
+        success_page = "booking.balance_paid"
+    else:
+        amount_sen = booking.deposit_sen
+        item_name = f"Deposit for {booking.hall.name}"
+        success_page = "booking.payment_success"
+    # Everything else about the payment page is the same for both kinds.
+
+    success_url = url_for(success_page, reference=booking.reference, _external=True)
     cancel_url = url_for("booking.booking_summary", reference=booking.reference, _external=True)
-    # sends the customer back from its own website and needs the complete link.
 
     session = stripe.checkout.Session.create(
         mode="payment",
-        # A one-time payment
         line_items=[{
             "price_data": {
                 "currency": current_app.config["CURRENCY"],
-                "unit_amount": booking.deposit_sen,
-            
+                "unit_amount": amount_sen,
                 "product_data": {
-                    "name": f"Deposit for {booking.hall.name}",
+                    "name": item_name,
                     "description": f"Booking {booking.reference} · {booking.start_at:%d %b %Y}",
                 },
             },
             "quantity": 1,
         }],
         client_reference_id=booking.reference,
+        metadata={"kind": kind},
+        # metadata = our own notes saved on the payment. It shows in the Stripe dashboard as "deposit" or "balance".
         success_url=success_url + "?session_id={CHECKOUT_SESSION_ID}",
         cancel_url=cancel_url,
     )
 
-    booking.stripe_session_id = session.id
+    if kind == "balance":
+        booking.balance_session_id = session.id
+    else:
+        booking.stripe_session_id = session.id
     db.session.commit()
     return session.url
 
@@ -122,3 +135,19 @@ def refund_deposit(booking, amount_sen):
         # How much, in sen. Can be less than what was paid (a partial refund).
     )
     return refund.id
+
+def confirm_balance(booking):
+    # Marks the balance as paid.
+    if booking.balance_paid_at is not None:
+        return False
+    if booking.status != "Confirmed":
+        print(f"WARNING: balance received for {booking.reference} but its status is "
+              f"{booking.status}. Check it and refund if needed.")
+        return False
+
+    booking.balance_paid_at = datetime.now()
+    log("Balance paid", booking, f"{booking.balance_sen / 100:,.2f}")
+    db.session.commit()
+    send_sms(booking.phone, f"Balance received. Booking {booking.reference} at "
+                            f"{booking.hall.name} is now paid in full.")
+    return True
