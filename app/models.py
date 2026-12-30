@@ -68,20 +68,29 @@ class Booking(db.Model):
 
 
      checkin_token = db.Column(db.String(64), unique=True)
-     # The random code inside the QR. unique=True: no two bookings can share one.
 
      checked_in_at = db.Column(db.DateTime)
-     # When the staff checked the customer in at the counter.
 
-     def ensure_checkin_token(self):
-         # generates a random code for the QR if it doesn't exist yet. 
+
+     balance_paid_at = db.Column(db.DateTime)
+
+     balance_session_id = db.Column(db.String(255))
+
+     @property
+     def balance_due_at(self):
+         return self.start_at - timedelta(hours=24)
+
+     @property
+     def can_pay_balance(self):
+         return (self.status == "Confirmed" and self.balance_paid_at is None
+                 and self.balance_sen > 0 and datetime.now() < self.start_at)
+
+     def ensure_checkin_token(self): 
          if not self.checkin_token:
              self.checkin_token = secrets.token_urlsafe(24)
-             # 24 random bytes as URL-safe text (about 32 characters). Impossible to guess.
          return self.checkin_token
 
      def payment_deadline(self, hours):
-         # The time by which the deposit must be paid, or None if not approved yet.
          if self.approved_at is None:
              return None
          return self.approved_at + timedelta(hours=hours)
