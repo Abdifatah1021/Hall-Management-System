@@ -30,7 +30,6 @@ def test_pay_balance_opens_stripe_for_the_balance(client, customer, monkeypatch)
 
     assert response.status_code == 303
     assert sent["line_items"][0]["price_data"]["unit_amount"] == 585000
-    # The balance, not the deposit.
     assert booking.balance_session_id == "cs_balance"
 
 
