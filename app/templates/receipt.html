@@ -45,7 +45,12 @@
     <table class="receipt-money">
         <tr><td>{{ booking.guests }} seats × {{ booking.price_per_seat_sen | rm }}</td><td>{{ booking.total_sen | rm }}</td></tr>
         <tr><td>Deposit paid on {{ booking.deposit_paid_at.strftime("%d %b %Y") }}</td><td>− {{ booking.deposit_sen | rm }}</td></tr>
-        <tr class="receipt-total"><td>Balance due 24 hours before the event</td><td>{{ booking.balance_sen | rm }}</td></tr>
+        {% if booking.balance_paid_at %}
+        <tr><td>Balance paid on {{ booking.balance_paid_at.strftime("%d %b %Y") }}</td><td>− {{ booking.balance_sen | rm }}</td></tr>
+        <tr class="receipt-total"><td>Left to pay</td><td>RM 0.00</td></tr>
+        {% else %}
+        <tr class="receipt-total"><td>Balance due by {{ booking.balance_due_at.strftime("%d %b %Y, %I:%M %p") }}</td><td>{{ booking.balance_sen | rm }}</td></tr>
+        {% endif %}
     </table>
 </div>
 

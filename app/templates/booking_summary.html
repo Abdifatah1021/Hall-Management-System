@@ -26,6 +26,22 @@
 {% elif booking.status == "Confirmed" %}
 <p>Your deposit was received on {{ booking.deposit_paid_at.strftime("%d %b %Y") }}. Your booking is confirmed.</p>
 <a class="btn" href="{{ url_for('booking.receipt', reference=booking.reference) }}">View receipt with QR code</a>
+{% if booking.balance_paid_at %}
+<p>Balance of {{ booking.balance_sen | rm }} paid on {{ booking.balance_paid_at.strftime("%d %b %Y") }}. Your booking is <strong>paid in full</strong>.</p>
+{% elif booking.can_pay_balance %}
+<div class="pay-box">
+    {# The same gold box as the deposit. #}
+    <p>Balance to pay: <strong>{{ booking.balance_sen | rm }}</strong>, due by
+       {{ booking.balance_due_at.strftime("%d %b %Y, %I:%M %p") }}.
+       You can pay it now or at the counter.</p>
+    {% if booking.user_id == current_user.id %}
+    <form method="post" action="{{ url_for('booking.pay_balance', reference=booking.reference) }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <button class="btn" type="submit">Pay balance</button>
+    </form>
+    {% endif %}
+</div>
+{% endif %}
 {% elif booking.status == "Expired" %}
 <p>The deposit wasn't paid in time, so this booking has expired. You're welcome to book again.</p>
 {% elif booking.status == "Cancelled" %}
@@ -49,11 +65,11 @@
     <p><strong>Total: {{ booking.total_sen | rm }}</strong></p>
     <p>Deposit ({{ (booking.deposit_sen * 100 / booking.total_sen) | round | int }}%):
     {# Works out the percent from THIS booking's own numbers. | round | int turns 35.0 into 35. #} <strong>{{ booking.deposit_sen | rm }}</strong>{% if booking.status == "Confirmed" %} · paid{% endif %}</p>
-    <p>Balance due 24 hours before the event: {{ booking.balance_sen | rm }}</p>
+    <p>Balance: {{ booking.balance_sen | rm }}{% if booking.balance_paid_at %} · paid{% else %}, due 24 hours before the event{% endif %}</p>
 </div>
 
 <a class="btn" href="{{ url_for('public.halls') }}">Back to halls</a>
-{% if booking.user_id == current_user.id and booking.status in ["Pending", "Approved", "Confirmed"] %}
+{% if booking.user_id == current_user.id and booking.status in ["Pending", "Approved", "Confirmed"] and not booking.balance_paid_at %}
 {# Only the owner sees the button, and only while the booking can still be cancelled. #}
 <a class="btn btn-outline" href="{{ url_for('booking.cancel_booking', reference=booking.reference) }}">Cancel booking</a>
 {% endif %}

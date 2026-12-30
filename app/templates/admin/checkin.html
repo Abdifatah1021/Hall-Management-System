@@ -21,7 +21,11 @@
     <p>{{ booking.guests }} guests · {{ booking.meal }}</p>
     <p>{{ booking.phone }}</p>
     <hr>
+    {% if booking.balance_paid_at %}
+    <p><strong>Paid in full online.</strong> Nothing to collect.</p>
+    {% else %}
     <p><strong>Balance to collect: {{ booking.balance_sen | rm }}</strong></p>
+    {% endif %}
 
     {% if booking.checked_in_at %}
     <p class="flash">Checked in at {{ booking.checked_in_at.strftime("%I:%M %p on %d %b %Y") }}.</p>

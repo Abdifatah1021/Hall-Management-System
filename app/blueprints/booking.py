@@ -8,7 +8,7 @@ import stripe
 # Needed to catch Stripe's errors.
 
 from ..payments import (expire_unpaid_bookings, create_checkout, payment_succeeded,
-                        confirm_deposit, refund_for, refund_deposit)
+                        confirm_deposit, confirm_balance, refund_for, refund_deposit)
 # Brackets let a long import continue on the next line.
 from ..sms import send_sms
 from ..audit import log
@@ -198,31 +198,27 @@ def my_bookings():
     return render_template("my_bookings.html", bookings=bookings)
 
 CANCELLABLE = ("Pending", "Approved", "Confirmed")
-# The only statuses a customer can cancel. Rejected, Expired or Cancelled ones are already finished.
 
 @bp.route("/bookings/<reference>/cancel", methods=["GET", "POST"])
 @login_required
-# GET = show "Are you sure?" with the refund amount. POST = actually cancel.
 def cancel_booking(reference):
     expire_unpaid_bookings()
     booking = get_own_booking(reference)
-    # Only the customer's OWN booking.nothing else can be cancelled by the customer.
+    if booking.balance_paid_at:
+        flash("This booking is paid in full. Please contact the hall to cancel it.")
+        return redirect(url_for("booking.booking_summary", reference=reference))
 
     if booking.status not in CANCELLABLE or booking.start_at <= datetime.now():
-        # Can't cancel an event that has already started, or one that is already finished.
         flash("This booking can't be cancelled.")
         return redirect(url_for("booking.booking_summary", reference=reference))
 
         current_rules = rules()
         percent, refund_sen = refund_for(booking, current_rules["REFUND_RULES"])
-    # Two values come back, so we catch them in two variables.
     if request.method == "POST":
         if refund_sen > 0:
             try:
                 booking.stripe_refund_id = refund_deposit(booking, refund_sen)
             except stripe.StripeError:
-                # If Stripe fails (no internet, Stripe down...), DON'T cancel.
-                # Otherwise the customer would lose the booking AND not get their money.
                 flash("The refund could not be made right now, so the booking was NOT cancelled. Please try again later.")
                 return redirect(url_for("booking.booking_summary", reference=reference))
 
@@ -231,11 +227,9 @@ def cancel_booking(reference):
         booking.refund_sen = refund_sen
         log("Booking cancelled", booking, f"Refund {refund_sen / 100:,.2f} ({percent}%)")
         db.session.commit()
-        # The slot is free again: the overlap check already ignores "Cancelled" bookings.
         message = f"Your booking {booking.reference} at {booking.hall.name} is cancelled."
         if refund_sen > 0:
             message += f" A refund of RM {refund_sen / 100:,.2f} is on its way to your card."
-            # += adds more text to the end of the message.
         send_sms(booking.phone, message)
 
         flash("Your booking is cancelled.")
@@ -260,6 +254,35 @@ def receipt(reference):
     # Bookings confirmed BEFORE today have no code yet, so this gives them one now.
 
     checkin_url = url_for("admin.checkin", token=token, _external=True)
-    # The FULL link (http://...), because a phone camera opens it from outside the site.
     return render_template("receipt.html", booking=booking,
                            qr=qr_svg(checkin_url), checkin_url=checkin_url)
+
+@bp.route("/bookings/<reference>/pay-balance", methods=["POST"])
+@login_required
+def pay_balance(reference):
+    booking = get_own_booking(reference)
+
+    if not booking.can_pay_balance:
+        # The one property from Part 1 holds every rule, so this check is a single line.
+        flash("There's no balance to pay on this booking right now.")
+        return redirect(url_for("booking.booking_summary", reference=reference))
+
+    checkout_url = create_checkout(booking, kind="balance")
+    return redirect(checkout_url, code=303)
+
+
+@bp.route("/bookings/<reference>/balance-paid")
+@login_required
+def balance_paid(reference):
+    booking = get_own_booking(reference)
+    session_id = request.args.get("session_id", "")
+
+    if booking.balance_paid_at is None:
+        if session_id and session_id == booking.balance_session_id and payment_succeeded(session_id):
+            confirm_balance(booking)
+        else:
+            flash("We couldn't confirm your payment yet. If you paid, please contact us.")
+            return redirect(url_for("booking.booking_summary", reference=reference))
+
+    flash("Balance received. Your booking is paid in full!")
+    return redirect(url_for("booking.booking_summary", reference=reference))

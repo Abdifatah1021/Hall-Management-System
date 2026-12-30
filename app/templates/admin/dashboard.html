@@ -45,7 +45,7 @@
             <td><a href="{{ url_for('booking.booking_summary', reference=b.reference) }}">{{ b.event_type }}</a></td>
             <td>{{ b.customer_name }}<br><span class="hint">{{ b.phone }}</span></td>
             <td>{{ b.guests }}</td>
-            <td>{{ b.balance_sen | rm }}</td>
+            <td>{% if b.balance_paid_at %}Paid{% else %}{{ b.balance_sen | rm }}{% endif %}</td>
             {# What the staff still need to collect on the day. #}
         </tr>
         {% endfor %}
