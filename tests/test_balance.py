@@ -5,11 +5,8 @@ import stripe
 
 from conftest import make_booking
 from test_payments import signed_event
-# Reuses the Stripe-style signing helper from Step 19's test file.
-
 
 def confirmed_booking(customer, **extra):
-    # A booking whose deposit is paid, the starting point for every balance test.
     return make_booking(customer, status="Confirmed", deposit_paid_at=datetime.now(),
                         stripe_session_id="cs_deposit", **extra)
 
@@ -19,11 +16,11 @@ def test_pay_balance_opens_stripe_for_the_balance(client, customer, monkeypatch)
 
     def fake_create(**kwargs):
         sent.update(kwargs)
-        # Remember what our code asked Stripe for.
+        
         return SimpleNamespace(id="cs_balance", url="https://checkout.stripe.com/test")
 
     monkeypatch.setattr(stripe.checkout.Session, "create", fake_create)
-    # monkeypatch = swap the REAL Stripe call for our fake one, only during this test.
+
     booking = confirmed_booking(customer)
 
     response = client.post(f"/bookings/{booking.reference}/pay-balance")

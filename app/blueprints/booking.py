@@ -14,6 +14,8 @@ from ..sms import send_sms
 from ..audit import log
 from ..settings import rules
 
+from ..booking_rules import time_rule_errors
+
 bp = Blueprint("booking", __name__)
 
 @bp.route("/halls/<int:hall_id>/book", methods=["GET", "POST"])
@@ -64,6 +66,7 @@ def book_hall(hall_id):
  
          #NEW: booking rules, checked only if the date and times were valid ---
          if start_at and end_at:
+             errors += time_rule_errors(hall, start_at, end_at, cfg)
  
              # Rule BR-03: an event lasts at least 2 hours.
              if end_at - start_at < timedelta(hours=cfg["MIN_EVENT_HOURS"]):
