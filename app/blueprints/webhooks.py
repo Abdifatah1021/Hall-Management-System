@@ -3,8 +3,7 @@ from flask import Blueprint, request, current_app
 
 from ..extensions import db
 from ..models import Booking
-from ..payments import confirm_deposit, confirm_balance
-
+from ..payments import confirm_deposit, confirm_balance, apply_reschedule
 bp = Blueprint("webhooks", __name__)
 
 
@@ -32,10 +31,15 @@ def stripe_webhook():
             balance_booking = db.session.scalar(
                 db.select(Booking).filter_by(balance_session_id=session["id"])
             )
+            reschedule_booking = db.session.scalar(
+                db.select(Booking).filter_by(reschedule_session_id=session["id"])
+            )
             if deposit_booking is not None:
                 confirm_deposit(deposit_booking)
             elif balance_booking is not None:
                 confirm_balance(balance_booking)
+            elif reschedule_booking is not None:
+                apply_reschedule(reschedule_booking)
 
     return "OK", 200
   

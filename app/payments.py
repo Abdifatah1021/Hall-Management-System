@@ -7,6 +7,7 @@ from .models import Booking
 
 from .sms import send_sms
 from .audit import log
+from .booking_rules import find_clash
 from .settings import rules
 
 def expire_unpaid_bookings():
@@ -37,6 +38,10 @@ def create_checkout(booking, kind="deposit"):
         amount_sen = booking.balance_sen
         item_name = f"Balance for {booking.hall.name}"
         success_page = "booking.balance_paid"
+    elif kind == "reschedule":
+        amount_sen = booking.reschedule_fee_sen
+        item_name = f"Reschedule fee for {booking.hall.name}"
+        success_page = "booking.reschedule_paid"
     else:
         amount_sen = booking.deposit_sen
         item_name = f"Deposit for {booking.hall.name}"
@@ -68,6 +73,8 @@ def create_checkout(booking, kind="deposit"):
 
     if kind == "balance":
         booking.balance_session_id = session.id
+    elif kind == "reschedule":
+        booking.reschedule_session_id = session.id
     else:
         booking.stripe_session_id = session.id
     db.session.commit()
@@ -150,4 +157,40 @@ def confirm_balance(booking):
     db.session.commit()
     send_sms(booking.phone, f"Balance received. Booking {booking.reference} at "
                             f"{booking.hall.name} is now paid in full.")
+    return True
+
+
+def apply_reschedule(booking):
+    # Moves the booking to its held new time. Used by the success page AND the webhook.
+    # Returns True (moved), False (the new time was taken meanwhile) or None (nothing waiting).
+    if booking.new_start_at is None:
+        return None
+        # Already done, e.g. the webhook arrived first. Don't move it twice.
+
+    old_start = booking.start_at
+    new_start, new_end = booking.new_start_at, booking.new_end_at
+    # Two variables set in one line.
+    booking.new_start_at = None
+    booking.new_end_at = None
+    # Clear the held time whatever happens next.
+
+    clash = find_clash(booking.hall_id, new_start, new_end, rules()["GAP_HOURS"],
+                       ignore_booking_id=booking.id)
+    # Check AGAIN: someone may have booked that slot while this customer was paying.
+    if clash:
+        log("Reschedule failed", booking, f"{new_start:%d %b %Y %H:%M} was taken. Refund the fee.")
+        db.session.commit()
+        print(f"WARNING: reschedule fee paid for {booking.reference} but the new time was taken. "
+              f"Refund {booking.reschedule_fee_sen / 100:,.2f}.")
+        send_sms(booking.phone, f"Sorry, the new time for {booking.reference} was just taken. "
+                                f"Your booking keeps its original date and the fee will be refunded.")
+        return False
+
+    booking.start_at = new_start
+    booking.end_at = new_end
+    booking.reschedule_count += 1
+    log("Booking rescheduled", booking, f"{old_start:%d %b %Y %H:%M} to {new_start:%d %b %Y %H:%M}")
+    db.session.commit()
+    send_sms(booking.phone, f"Booking {booking.reference} at {booking.hall.name} is moved to "
+                            f"{new_start:%d %b %Y, %I:%M %p}.")
     return True
