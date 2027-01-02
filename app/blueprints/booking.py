@@ -8,7 +8,8 @@ import stripe
 # Needed to catch Stripe's errors.
 
 from ..payments import (expire_unpaid_bookings, create_checkout, payment_succeeded,
-                        confirm_deposit, confirm_balance, refund_for, refund_deposit)
+                        confirm_deposit, confirm_balance, apply_reschedule,
+                        refund_for, refund_deposit)
 # Brackets let a long import continue on the next line.
 from ..sms import send_sms
 from ..audit import log
@@ -288,4 +289,85 @@ def balance_paid(reference):
             return redirect(url_for("booking.booking_summary", reference=reference))
 
     flash("Balance received. Your booking is paid in full!")
+    return redirect(url_for("booking.booking_summary", reference=reference))
+
+MAX_RESCHEDULES = 1
+# A customer can move a booking once online. More changes go through the hall.
+
+
+@bp.route("/bookings/<reference>/reschedule", methods=["GET", "POST"])
+@login_required
+def reschedule_booking(reference):
+    booking = get_own_booking(reference)
+    cfg = rules()
+    fee_sen = cfg["RESCHEDULE_FEE"] * 100
+    # The setting is in RM. Stripe and our database use sen.
+
+    if booking.status != "Confirmed" or booking.start_at <= datetime.now():
+        flash("Only confirmed bookings that haven't started yet can be rescheduled.")
+        return redirect(url_for("booking.booking_summary", reference=reference))
+
+    if booking.reschedule_count >= MAX_RESCHEDULES:
+        flash("This booking has already been rescheduled once. Please contact the hall to change it again.")
+        return redirect(url_for("booking.booking_summary", reference=reference))
+
+    if request.method == "POST":
+        form = request.form
+        errors = []
+        start_at = end_at = None
+
+        try:
+            start_at = datetime.strptime(f'{form.get("event_date", "")} {form.get("start_time", "")}', "%Y-%m-%d %H:%M")
+            end_at = datetime.strptime(f'{form.get("event_date", "")} {form.get("end_time", "")}', "%Y-%m-%d %H:%M")
+            if end_at <= start_at:
+                end_at += timedelta(days=1)
+                # Ends after midnight, the same as in book_hall.
+        except ValueError:
+            errors.append("Please enter a valid date and times.")
+
+        if start_at and end_at:
+            errors += time_rule_errors(booking.hall, start_at, end_at, cfg, ignore_booking_id=booking.id)
+            # The SAME rules as a new booking. It just doesn't clash with itself.
+
+        if errors:
+            return render_template("reschedule.html", booking=booking, fee_sen=fee_sen,
+                                   errors=errors, form=form)
+
+        booking.new_start_at = start_at
+        booking.new_end_at = end_at
+        booking.reschedule_fee_sen = fee_sen
+        db.session.commit()
+        # Held, NOT moved yet.
+
+        if fee_sen == 0:
+            # The owner made rescheduling free: move it now, no payment needed.
+            if apply_reschedule(booking):
+                flash("Your booking is moved to the new date.")
+            else:
+                flash("Sorry, that time was just taken. Your booking keeps its original date.")
+            return redirect(url_for("booking.booking_summary", reference=reference))
+
+        checkout_url = create_checkout(booking, kind="reschedule")
+        return redirect(checkout_url, code=303)
+
+    return render_template("reschedule.html", booking=booking, fee_sen=fee_sen, errors=[], form={})
+
+
+@bp.route("/bookings/<reference>/reschedule-paid")
+@login_required
+def reschedule_paid(reference):
+    # Where Stripe sends the customer back after paying the fee.
+    booking = get_own_booking(reference)
+    session_id = request.args.get("session_id", "")
+
+    if booking.new_start_at is not None:
+        if session_id and session_id == booking.reschedule_session_id and payment_succeeded(session_id):
+            if apply_reschedule(booking):
+                flash("Fee received. Your booking is moved to the new date.")
+            else:
+                flash("Sorry, that time was just taken while you paid. Your booking keeps its "
+                      "original date and the fee will be refunded.")
+        else:
+            flash("We couldn't confirm your payment yet. If you paid, please contact us.")
+
     return redirect(url_for("booking.booking_summary", reference=reference))

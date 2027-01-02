@@ -72,5 +72,8 @@
 {% if booking.user_id == current_user.id and booking.status in ["Pending", "Approved", "Confirmed"] and not booking.balance_paid_at %}
 {# Only the owner sees the button, and only while the booking can still be cancelled. #}
 <a class="btn btn-outline" href="{{ url_for('booking.cancel_booking', reference=booking.reference) }}">Cancel booking</a>
+{% if booking.user_id == current_user.id and booking.status == "Confirmed" and booking.reschedule_count == 0 %}
+<a class="btn btn-outline" href="{{ url_for('booking.reschedule_booking', reference=booking.reference) }}">Reschedule</a>
+{% endif %}
 {% endif %}
 {% endblock %}
