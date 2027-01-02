@@ -76,6 +76,21 @@ class Booking(db.Model):
 
      balance_session_id = db.Column(db.String(255))
 
+
+
+     reschedule_count = db.Column(db.Integer, nullable=False, default=0, server_default="0")
+     # How many times it has been moved. We allow 1.
+
+     new_start_at = db.Column(db.DateTime)
+     new_end_at = db.Column(db.DateTime)
+     # The NEW time, held here while the fee is being paid. Empty when no reschedule is waiting.
+
+     reschedule_fee_sen = db.Column(db.Integer, nullable=False, default=0, server_default="0")
+     # The fee charged, saved at the time (like the price), in case the owner changes it later.
+
+     reschedule_session_id = db.Column(db.String(255))
+     # The Stripe payment page for the fee: the THIRD kind of payment, after deposit and balance.
+
      @property
      def balance_due_at(self):
          return self.start_at - timedelta(hours=24)

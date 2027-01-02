@@ -38,6 +38,7 @@ class Config:
     PAYMENT_HOLD_HOURS = 12
     #after approval the user has 12 hours to pay the deposit, if not it will be cancelled due to the rules.
     REFUND_RULES = [(30, 100), (14, 50)]
+    RESCHEDULE_FEE = 100
 
     
 

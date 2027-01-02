@@ -14,6 +14,7 @@ SETTINGS = {
     "REFUND_FULL_DAYS": ("Full refund if cancelled at least this many days before", 0, 365),
     "REFUND_PARTIAL_DAYS": ("Partial refund if cancelled at least this many days before", 0, 365),
     "REFUND_PARTIAL_PERCENT": ("Partial refund (% of the deposit)", 0, 100),
+    "RESCHEDULE_FEE": ("Reschedule fee (RM, 0 = free)", 0, 10000),
 }
 
 def default_values():
@@ -30,6 +31,7 @@ def default_values():
         "REFUND_FULL_DAYS": c["REFUND_RULES"][0][0],
         "REFUND_PARTIAL_DAYS": c["REFUND_RULES"][1][0],
         "REFUND_PARTIAL_PERCENT": c["REFUND_RULES"][1][1],
+        "RESCHEDULE_FEE": c["RESCHEDULE_FEE"],
     }
 
 
